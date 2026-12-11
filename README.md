@@ -8,9 +8,9 @@ controls, toning, grain, borders and local adjustments (control points, lines, p
 It runs on its own as a desktop app, or next to PhotoCraft: press **Ctrl+Alt+A** in PhotoCraft to edit the
 current image, then **Apply** to get the result back as a new layer.
 
-> **Status:** work in progress. The editor, the engine and the PhotoCraft link are done (phases 0–8 of
-> [`BUILD_PLAN.md`](BUILD_PLAN.md)). Still to come: a filter plug-in that runs inside PhotoCraft (phase 9) and
-> installers (phase 10). Tested on Windows 11 with PhotoCraft 0.24.6.
+> **Status:** work in progress. The editor, the engine, the PhotoCraft link and the PhotoCraft filter plug-in
+> are done (phases 0–9 of [`BUILD_PLAN.md`](BUILD_PLAN.md)). Still to come: installers (phase 10). Tested on
+> Windows 11 with PhotoCraft 0.24.6.
 
 ## Features
 
@@ -40,7 +40,7 @@ This builds three programs in `target/release/`:
 |---|---|
 | `argento` | The editor. `argento photo.jpg` opens a file; a second launch passes its files to the running copy. |
 | `argento-launch` | Starts PhotoCraft with its control channel switched on, plus Argento in linked mode. |
-| `argento-cli` | Renders images from the command line with a preset or a settings file. |
+| `argento-cli` | Renders images from the command line with a preset or a settings file; `argento-cli lite` renders exactly what the filter plug-in would. |
 
 Checks (formatting, lint, tests, and the engine's `no_std` WebAssembly build):
 
@@ -59,6 +59,22 @@ pwsh scripts/check.ps1      # or: sh scripts/check.sh
 The link uses PhotoCraft's local, token-protected control channel (127.0.0.1 only). What was verified about
 it is written down in [`docs/photocraft-api-findings.md`](docs/photocraft-api-findings.md).
 
+### Filter plug-in
+
+`plugins/argento-filter` is a small WebAssembly filter, **Argento B&W**, that runs inside PhotoCraft with no
+Argento window: pick one of the 64 looks, then adjust strength, colour filter, brightness, contrast, structure,
+grain, toning and vignette. It is a lighter version of the editor: no haze removal, dynamic brightness or local
+adjustments, and on very large images the widest blurs are reduced so that PhotoCraft's tiles fit together
+seamlessly.
+
+```
+cargo build -p argento-filter --release --target wasm32-unknown-unknown
+```
+
+Then add `target/wasm32-unknown-unknown/release/argento_filter.wasm` to PhotoCraft's plug-ins (Preferences ›
+Plug-ins). PhotoCraft stops a filter after 60 seconds; on a 26 MP photo the slowest looks take about 30 seconds
+on a 12-core PC.
+
 ## Project layout
 
 | Path | Contents |
@@ -69,6 +85,7 @@ it is written down in [`docs/photocraft-api-findings.md`](docs/photocraft-api-fi
 | `crates/argento-cli` | Command-line renderer. |
 | `crates/argento-photocraft` | PhotoCraft control-channel client (with tests against a mock server). |
 | `crates/argento-launch` | The linked launcher. |
+| `plugins/argento-filter` | The PhotoCraft filter plug-in (WebAssembly, no imports). |
 | `assets/i18n` | Translations. |
 | `docs/` | Findings, design decisions and tuning notes. |
 | `samples/` | Before/after renders from each phase. |

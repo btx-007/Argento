@@ -242,3 +242,42 @@ is where that gets addressed.
   including the failure where a drop opens a tab. They run in CI (`.github/workflows/ci.yml`, Windows).
 - **Real-PhotoCraft check:** `examples/link_check.rs` (not part of CI); results in `docs/photocraft-api-findings.md`.
 - Settings carry over from one fetched image to the next (as for files); Cancel does not reset them.
+## Phase 9 — WASM filter plug-in (2026-12-11)
+
+Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×4153 photo.
+
+- **Lite pipeline** (`argento-core/src/lite.rs`), shared by the plug-in and `argento-cli lite`: the chosen look,
+  plus brightness / contrast / structure / vignette sliders *added* to the look's values (clamped to their ranges),
+  plus colour filter / grain / toning choices. Haze removal and dynamic brightness are switched off (they need the
+  whole image); local adjustments are ignored. The contrast pivot is fixed at 0.5 (§11.4).
+- **Choices instead of the spec's bool:** `grain` is "Off" or a grain profile, `color_filter` and `toning` start with
+  "Look" (keep what the look has). `toning` lists the toning presets without "Neutral" (that is the same as "None").
+- **Strength** = opacity of the result over the original (100 = full result), exact at 0 and 100.
+- **Input encoding:** PhotoCraft hands the plug-in the *stored* values at every bit depth, 32-bit included
+  (#808040 → 0.50196), so they are treated as sRGB-encoded everywhere.
+- **Tile border (overlap) 64 px**, as the spec says. PhotoCraft allows up to 256, but its tiles are 1024×256, so a
+  256 px border meant computing 4.5× the pixels (26 MP, look 027: 27.6 s at 256 against 14 s at 64).
+- **Blur cap:** all blurs together (structure, soft contrast, amplify) must reach at most `overlap − 2` px, so a
+  tile sees everything it needs and tiles match a whole render exactly. Where the look's radii are larger (big
+  images), one common cap on σ is found by bisection (`lite::blur_cap`). On a 24 MP photo soft contrast and
+  amplify are therefore smaller-radius than in the desktop app; structure is unaffected up to ~1600 px short side.
+  `argento-cli lite` applies the same cap, so it shows exactly what the plug-in produces.
+- **Plug-in links std** (feature `std-math` of argento-core) instead of the spec's `no_std` + own allocator: on stable
+  Rust, `core` has no `f32::sqrt` and libm's software sqrt/floor cost ~10× the wasm instruction. The module still
+  has an empty import section (tested). Allocation uses std's allocator; `pc_alloc` aligns to 16 bytes.
+- **Speed work** (instructions per pixel, wasmi, the interpreter PhotoCraft uses):
+  - Tables generated in `build.rs` (f64): sRGB decode/encode, cos/sin in quarter degrees, tanh. Errors < 1e-5.
+  - `tables::PowFixed`: `x^p` for a fixed `p` from a 2-factor table (relative error < 3e-6), used by vignette,
+    levels, brightness (constant field) and tonality protection.
+  - B&W conversion: separate loops for plain luminance / colour filter / sensitivity (the combined loop paid for
+    the sensitivity maths even when it was off), and the sensitivity sum tabulated by hue (quarter degrees).
+  - Grain convolution without bounds checks.
+  - Result: neutral 3439 → 530, mean of all 64 looks 2066, slowest (014 Push Process N+2) 4226.
+- **Times in PhotoCraft** (26 MP, 12 cores): 000 Neutral 3 s, 027 14 s, 018 16 s, 038 20 s, 013/014 26–33 s.
+  PhotoCraft stops a plug-in after 60 s, so on slower machines or much bigger images the grainy looks can fail
+  with "plug-in exceeded its time budget"; the desktop editor has no such limit. Grain is the main remaining cost
+  (a true Gaussian over `3σ`, kept for tile-exact results).
+- **Tests:** `plugins/argento-filter/tests/wasm_module.rs` builds the module, checks the empty import section and
+  the ABI exports, reads the manifest from the module, renders 1300×600 in PhotoCraft-sized tiles in wasmi and
+  compares with `lite::render_tile` on the whole image (looks 027, 018, 014: max difference 0/255), checks the
+  instruction budget and a 6,000 per pixel speed guard. `profile_cost` (ignored) prints the cost of every look.

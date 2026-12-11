@@ -25,6 +25,20 @@ fn bright_curve(v: f32, t: f32) -> f32 {
 
 /// Brightness: `L = L^(2^(−0.9·t))`. `t` > 0 brightens, < 0 darkens; black and white stay fixed.
 pub fn brightness(l: &mut GrayF32, t: &Field) {
+    if let Some(tc) = t.as_constant() {
+        if tc == 0.0 {
+            return;
+        }
+        // One exponent for the whole image: tabulated power (relative error < 3e-6), much cheaper
+        // than a `powf` per pixel in the wasm plug-in.
+        let pow = crate::tables::PowFixed::new(powf(2.0, -0.9 * tc));
+        par::for_each_chunk_mut(&mut l.data, |_, chunk| {
+            for v in chunk {
+                *v = clamp01(pow.pow(clamp01(*v)));
+            }
+        });
+        return;
+    }
     map_field(l, t, |_, v, t| bright_curve(v, t));
 }
 
@@ -52,11 +66,11 @@ pub fn tone_band(l: &mut GrayF32, band: Band, t: &Field) {
 
 /// Dynamic brightness: brightness curve on an edge-aware base layer, detail kept.
 /// `B = guided_filter(L, L, r = 2 % S, eps = 0.01)`, `D = L − B`, `L = B^(2^(−0.9 t)) + D`.
-pub fn dynamic_brightness(l: &mut GrayF32, t: &Field, short: Option<f32>) {
+pub fn dynamic_brightness(l: &mut GrayF32, t: &Field, radii: Radii) {
     if t.is_zero() {
         return;
     }
-    let r = roundf(pct(2.0, l, short)).max(1.0) as usize;
+    let r = roundf(radii.px(2.0, l)).max(1.0) as usize;
     let base = guided_filter(l, l, r, 0.01);
     map_field(l, t, |i, v, t| {
         let b = base.data[i];
@@ -89,11 +103,11 @@ fn soft_clip_ends(y: f32) -> f32 {
 /// shared by both):
 /// * whites: `L += 1.2 · t · max(0, L − μ) · wH(L)`
 /// * blacks: `L −= 1.2 · t · max(0, μ − L) · wS(L)`
-pub fn amplify(l: &mut GrayF32, whites: &Field, blacks: &Field, short: Option<f32>) {
+pub fn amplify(l: &mut GrayF32, whites: &Field, blacks: &Field, radii: Radii) {
     if whites.is_zero() && blacks.is_zero() {
         return;
     }
-    let mu = gaussian_blur(l, pct(3.0, l, short));
+    let mu = gaussian_blur(l, radii.px(3.0, l));
     map_field(l, whites, |i, v, t| {
         clamp01(v + 1.2 * t * (v - mu.data[i]).max(0.0) * w_h(v))
     });
@@ -104,11 +118,11 @@ pub fn amplify(l: &mut GrayF32, whites: &Field, blacks: &Field, short: Option<f3
 
 /// Soft contrast: contrast on a blurred base, added as a difference (diffuse, gentle).
 /// `B = gaussian(L, σ = 4 % S)`, `B' = p + (B − p)(1 + 0.8 t)`, `L += B' − B`.
-pub fn soft_contrast(l: &mut GrayF32, t: &Field, pivot: f32, short: Option<f32>) {
+pub fn soft_contrast(l: &mut GrayF32, t: &Field, pivot: f32, radii: Radii) {
     if t.is_zero() {
         return;
     }
-    let base = gaussian_blur(l, pct(4.0, l, short));
+    let base = gaussian_blur(l, radii.px(4.0, l));
     // B' − B = (B − p) · 0.8 t
     map_field(l, t, |i, v, t| {
         clamp01(v + (base.data[i] - pivot) * 0.8 * t)
@@ -125,15 +139,28 @@ pub struct StructureParams {
     pub fine: Field,
     /// Proxy scale (proxy pixels per full-resolution pixel), for the fixed 1.2 px fine-detail radius.
     pub scale: f32,
+    /// How the 0.6 % structure radius becomes pixels.
+    pub radii: Radii,
+}
+
+/// How blur radii given as a percentage of the short side `S` become pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Radii {
     /// Short side `S` of the whole canvas in render pixels; `None` = this image's short side.
     /// A tile passes the canvas size so its blur radii match a whole-image render.
     pub short: Option<f32>,
+    /// Largest blur size in pixels (σ of a gaussian, radius of a box); `None` = no limit. Only the
+    /// filter plug-in sets it, because a blur must not reach past the tile border PhotoCraft provides.
+    pub max_px: Option<f32>,
 }
 
-/// `percent` % of the short side `S` in pixels; `S` = `short`, or the image's own short side.
-#[inline]
-fn pct(percent: f32, l: &GrayF32, short: Option<f32>) -> f32 {
-    percent * short.unwrap_or_else(|| l.w.min(l.h) as f32) / 100.0
+impl Radii {
+    /// `percent` % of `S` in pixels (`S` = `short`, or the image's own short side), at most `max_px`.
+    #[inline]
+    pub fn px(&self, percent: f32, l: &GrayF32) -> f32 {
+        let v = percent * self.short.unwrap_or_else(|| l.w.min(l.h) as f32) / 100.0;
+        self.max_px.map_or(v, |m| v.min(m))
+    }
 }
 
 /// Structure: detail layers added back with tone-dependent strength.
@@ -143,7 +170,7 @@ fn pct(percent: f32, l: &GrayF32, short: Option<f32>) -> f32 {
 pub fn structure(l: &mut GrayF32, p: &StructureParams) {
     let band_on = p.highlights != 0.0 || p.midtones != 0.0 || p.shadows != 0.0;
     if !p.structure.is_zero() || band_on {
-        let blur = gaussian_blur(l, pct(0.6, l, p.short));
+        let blur = gaussian_blur(l, p.radii.px(0.6, l));
         let (th, tm, ts) = (p.highlights, p.midtones, p.shadows);
         let field = &p.structure;
         par::for_each_chunk_mut(&mut l.data, |start, chunk| {
@@ -168,6 +195,9 @@ pub fn structure(l: &mut GrayF32, p: &StructureParams) {
 /// * shadows, for `L < 0.2`: `L += ps · (0.2·(L/0.2)^0.6 − L)` (lifts and opens dense blacks)
 /// * highlights, for `L > 0.8`: `L −= ph · (L − (1 − 0.2·((1−L)/0.2)^0.6))`
 pub fn protect(l: &mut GrayF32, shadows: f32, highlights: f32) {
+    // x^0.6, tabulated (relative error < 3e-6).
+    let pow = crate::tables::PowFixed::new(0.6);
+    let powf = |x: f32, _: f32| pow.pow(x);
     map_field(l, &Field::constant(shadows), |_, v, ps| {
         if v < 0.2 {
             v + ps * (0.2 * powf(v / 0.2, 0.6) - v)
@@ -229,10 +259,10 @@ mod tests {
         for b in [Band::Highlights, Band::Midtones, Band::Shadows] {
             tone_band(&mut g, b, &c(0.0));
         }
-        dynamic_brightness(&mut g, &c(0.0), None);
+        dynamic_brightness(&mut g, &c(0.0), Radii::default());
         contrast(&mut g, &c(0.0), 0.5);
-        amplify(&mut g, &c(0.0), &c(0.0), None);
-        soft_contrast(&mut g, &c(0.0), 0.5, None);
+        amplify(&mut g, &c(0.0), &c(0.0), Radii::default());
+        soft_contrast(&mut g, &c(0.0), 0.5, Radii::default());
         structure(
             &mut g,
             &StructureParams {
@@ -242,7 +272,7 @@ mod tests {
                 shadows: 0.0,
                 fine: c(0.0),
                 scale: 1.0,
-                short: None,
+                radii: Radii::default(),
             },
         );
         protect(&mut g, 0.0, 0.0);
@@ -294,7 +324,7 @@ mod tests {
     fn dynamic_brightness_lifts_and_keeps_detail() {
         let orig = photo();
         let mut g = orig.clone();
-        dynamic_brightness(&mut g, &c(0.6), None);
+        dynamic_brightness(&mut g, &c(0.6), Radii::default());
         assert!(g.mean() > orig.mean());
         // Local detail (checker texture) survives: neighbouring pixels still differ.
         let i = (128 * 256 + 80) as usize;
@@ -305,13 +335,13 @@ mod tests {
     fn amplify_whites_raises_only_the_top() {
         let orig = photo();
         let mut g = orig.clone();
-        amplify(&mut g, &c(1.0), &c(0.0), None);
+        amplify(&mut g, &c(1.0), &c(0.0), Radii::default());
         assert!(percentile(&g, 0.95) > percentile(&orig, 0.95));
         assert_eq!(percentile(&g, 0.05), percentile(&orig, 0.05));
         assert_eq!(percentile(&g, 0.25), percentile(&orig, 0.25));
 
         let mut g = orig.clone();
-        amplify(&mut g, &c(0.0), &c(1.0), None);
+        amplify(&mut g, &c(0.0), &c(1.0), Radii::default());
         assert!(percentile(&g, 0.05) < percentile(&orig, 0.05));
         assert_eq!(percentile(&g, 0.95), percentile(&orig, 0.95));
     }
@@ -321,7 +351,7 @@ mod tests {
         let orig = photo();
         let p = orig.mean();
         let mut g = orig.clone();
-        soft_contrast(&mut g, &c(1.0), p, None);
+        soft_contrast(&mut g, &c(1.0), p, Radii::default());
         assert!(std_dev(&g) > std_dev(&orig));
 
         let sp = |t: f32| StructureParams {
@@ -331,7 +361,7 @@ mod tests {
             shadows: 0.0,
             fine: c(0.0),
             scale: 1.0,
-            short: None,
+            radii: Radii::default(),
         };
         // Texture contrast = mean |difference| between horizontal neighbours.
         let tex = |g: &GrayF32| g.data.windows(2).map(|w| (w[1] - w[0]).abs()).sum::<f32>();
@@ -388,10 +418,10 @@ mod tests {
                 let p = g.mean();
                 brightness(&mut g, &c(t));
                 tone_band(&mut g, Band::Shadows, &c(t));
-                dynamic_brightness(&mut g, &c(t), None);
+                dynamic_brightness(&mut g, &c(t), Radii::default());
                 contrast(&mut g, &c(t), p);
-                amplify(&mut g, &c(t.abs()), &c(t.abs()), None);
-                soft_contrast(&mut g, &c(t), p, None);
+                amplify(&mut g, &c(t.abs()), &c(t.abs()), Radii::default());
+                soft_contrast(&mut g, &c(t), p, Radii::default());
                 structure(
                     &mut g,
                     &StructureParams {
@@ -401,7 +431,7 @@ mod tests {
                         shadows: t,
                         fine: c(t),
                         scale: 1.0,
-                        short: None,
+                        radii: Radii::default(),
                     },
                 );
                 protect(&mut g, t.abs(), t.abs());

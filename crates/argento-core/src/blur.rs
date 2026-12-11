@@ -125,6 +125,35 @@ pub fn gaussian_blur(img: &GrayF32, sigma: f32) -> GrayF32 {
     upsample(&small, f, img.w, img.h)
 }
 
+/// How far (in pixels) one [`gaussian_blur`] of `sigma` reaches: a pixel this far away or further has no
+/// influence on the result. Used to size the tile border of the filter plug-in (`lite`).
+///
+/// Narrow blurs: the three box radii add up. Wide blurs: the coarse box radii times the reduction
+/// factor `f`, plus `f` for the area reduction and `f` for the bilinear enlargement. Small images use the
+/// narrow path even for wide blurs, so the larger of the two is returned.
+pub fn gaussian_reach(sigma: f32) -> f32 {
+    fn boxes(sigma: f32) -> f32 {
+        if sigma.is_nan() || sigma < 0.3 {
+            return 0.0;
+        }
+        box_sizes(sigma, 3)
+            .iter()
+            .map(|s| (s - 1) / 2)
+            .sum::<usize>() as f32
+    }
+    if !sigma.is_finite() {
+        return f32::INFINITY;
+    }
+    let exact = boxes(sigma);
+    let f = (sigma / 4.0) as usize;
+    if f < 2 {
+        return exact;
+    }
+    let ff = f as f32;
+    let sigma_c = sqrtf((sigma * sigma - ff * ff / 6.0).max(1.0)) / ff;
+    exact.max(ff * boxes(sigma_c) + 2.0 * ff)
+}
+
 /// Area-average reduction by an integer factor `f` (edge blocks average only the pixels they cover).
 pub fn downsample(img: &GrayF32, f: usize) -> GrayF32 {
     let (w, h) = (img.w as usize, img.h as usize);
@@ -351,6 +380,35 @@ mod tests {
         let t = transpose(&g.data, 7, 3);
         assert_eq!(t[3 * 3 + 2], g.data[2 * 7 + 3]);
         assert_eq!(transpose(&t, 3, 7), g.data);
+    }
+
+    #[test]
+    fn nothing_beyond_the_reach_changes() {
+        // One bright pixel; every pixel further away than the reported reach must stay exactly 0,
+        // for narrow and wide (reduced) blurs, at several positions of the pixel against the grid.
+        for sigma in [0.8f32, 2.5, 7.9, 8.0, 13.0, 30.0, 60.0] {
+            let reach = gaussian_reach(sigma);
+            assert!(reach >= sigma, "σ {sigma}: reach {reach} too small");
+            assert!(
+                reach <= 4.5 * sigma + 4.0,
+                "σ {sigma}: reach {reach} too large"
+            );
+            for px in [300usize, 301, 303] {
+                // Tall enough that wide blurs take the reduced path (it needs h > 4f).
+                let mut g = GrayF32::new(700, 300);
+                g.data[150 * 700 + px] = 1.0;
+                let b = gaussian_blur(&g, sigma);
+                for x in 0..700usize {
+                    if (x as f32 - px as f32).abs() > reach {
+                        assert_eq!(
+                            b.data[150 * 700 + x],
+                            0.0,
+                            "σ {sigma} px {px} x {x} reach {reach}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

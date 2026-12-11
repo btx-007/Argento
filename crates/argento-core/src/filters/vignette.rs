@@ -8,6 +8,7 @@
 use super::{Canvas, Target};
 use crate::math::{powf, smooth};
 use crate::settings::Vignette;
+use crate::tables::PowFixed;
 use alloc::vec::Vec;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,7 +38,8 @@ impl VignetteParams {
 pub struct VignetteMap {
     un: Vec<f32>,
     vn: Vec<f32>,
-    inv_n: f32,
+    /// `s^(1/n)`, tabulated: one `powf` per pixel was the vignette's main cost.
+    root: PowFixed,
     r0: f32,
     amount: f32,
 }
@@ -57,7 +59,7 @@ impl VignetteMap {
             vn: (0..height)
                 .map(|y| powf(((canvas.y(y) / h - p.center[1]) * 2.0 * (h / w)).abs(), n))
                 .collect(),
-            inv_n: 1.0 / n,
+            root: PowFixed::new(1.0 / n),
             r0: 0.2 + 0.8 * p.size / 100.0,
             amount: p.amount,
         })
@@ -66,7 +68,7 @@ impl VignetteMap {
     /// New `L` at local pixel (x, y).
     #[inline]
     pub fn tone(&self, x: usize, y: usize, l: f32) -> f32 {
-        let d = powf(self.un[x] + self.vn[y], self.inv_n);
+        let d = self.root.pow(self.un[x] + self.vn[y]);
         let m = smooth(self.r0, self.r0 + 0.6, d);
         if self.amount < 0.0 {
             l * (1.0 + self.amount * m)

@@ -114,3 +114,28 @@ New findings:
 Full app run (launcher → linked PhotoCraft + `argento --linked`): Ctrl+Alt+A brought a 6230×4153 photo into Argento
 in under 4 s (screenshot wait); Apply placed "Argento B&W" at full size, position 0,0; Cancel changed nothing.
 With "Keep running in the notification area" on, closing hid the window and Ctrl+Alt+A brought it back.
+## Filter plug-ins (Phase 9, PhotoCraft 0.24.6, 2026-12-11)
+
+Found in the `photocraft-cli.exe` binary and confirmed with small probe plug-ins run headless
+(`photocraft-cli run <file> --cmd plugin.reload --params {"path":<folder>} --cmd plugin.run --params {"id":..,"params":{..}} --out <file>`).
+
+- **ABI 1.** Exports `memory`, `pc_abi_version() -> 1`, `pc_manifest() -> i64` (`len << 32 | ptr`), `pc_alloc(size) -> ptr`,
+  `pc_filter(buf, buf_len_bytes, width, height, channels, format, params_ptr, params_len) -> i32` (0 = success).
+  **Any import is refused.**
+- **Manifest** (JSON, ≤ 64 KiB): `id` (1–64 of `A-Za-z0-9._-`), `name` (1–64 printable), `version`, `kind "filter"`,
+  `description`, `author`, `params`, `overlap` (**max 256**), `area` (`"content"` or `"canvas"`). `params` is an
+  object whose order is kept; each entry is tagged by `"type"`: `number {min, max, default, unit}`, `int`, `bool`,
+  `choice {options (1–64 strings, no `"` or newline), default}`.
+- **Pixels:** always **4 channels RGBA, f32** in the buffer, whatever the document. `format = depth | alpha << 8 | mode << 16`
+  (modes: 0 bitmap, 1 grayscale, 2 indexed, 3 RGB, 4 CMYK, 5 Lab …). Values are the **stored encoded values at every
+  depth**, 32-bit included (#808040 arrives as 0.50196).
+- **Tiles:** 1024 × 256 interior plus `overlap` on every side, also past the canvas edge (x = −16 at the left edge
+  with overlap 16). Tiles seem to run in parallel (all cores busy).
+- **Params JSON:** every user parameter (numbers arrive as floats, e.g. `30.0`) plus
+  `_image {x, y, width, height, overlap, canvasWidth, canvasHeight, channels, depth, mode, alpha}`.
+- **A fresh module instance for every tile** (each run: 2 allocations, 1 filter call).
+- **Limits:** an instruction budget per call and ~60 s for the whole run; errors read "plug-in exceeded its
+  instruction budget", "plug-in exceeded its time budget", "plug-in trapped".
+- `plugin.reload {path}` loads plug-ins from a folder for that headless run only; the user's
+  `%APPDATA%\Photocraft\config.toml` was unchanged afterwards. `plugin.install {path | data, replace}` exists and
+  is expected to persist (not run without the user's OK).

@@ -9,6 +9,9 @@ license.workspace = true
 default = ["std"]
 # `std` adds multi-threading with rayon. Without it the crate is no_std + alloc (for the wasm plug-in).
 std = ["dep:rayon", "serde/std"]
+# Links the standard library for exact float operations (sqrt, floor, …) only: no threads. The wasm
+# plug-in uses it, because on WebAssembly libm runs slow software versions of them.
+std-math = []
 
 [dependencies]
 libm = "0.2"

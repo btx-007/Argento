@@ -12,8 +12,10 @@
 use crate::color::{linear_to_srgb, luma709, rgb_to_hue_sat};
 use crate::image::{GrayF32, ImageF32};
 use crate::local::field::Field;
-use crate::math::{clamp01, cosf};
+use crate::math::clamp01;
 use crate::par;
+use crate::tables::{cos_deg, sin_deg};
+use alloc::vec::Vec;
 
 /// Gain constant of the colour filter.
 pub const K_CF: f32 = 0.8;
@@ -43,6 +45,9 @@ impl Default for BwParams {
     }
 }
 
+/// Hue steps of the sensitivity table (quarter degrees).
+const SENS_STEPS: usize = 1440;
+
 /// Normalised sensitivity weights of hue `h` (degrees). They sum to 1.
 pub fn sensitivity_weights(h: f32) -> [f32; 6] {
     let mut w = [0.0f32; 6];
@@ -50,8 +55,8 @@ pub fn sensitivity_weights(h: f32) -> [f32; 6] {
     for (wi, c) in w.iter_mut().zip(SENS_CENTRES) {
         let mut d = h - c;
         // Wrap to −180..180.
-        d -= 360.0 * libm::roundf(d / 360.0);
-        *wi = cosf((1.5 * d).to_radians()).max(0.0);
+        d -= 360.0 * crate::math::roundf(d / 360.0);
+        *wi = cos_deg(1.5 * d).max(0.0);
         sum += *wi;
     }
     if sum > 0.0 {
@@ -65,16 +70,44 @@ pub fn sensitivity_weights(h: f32) -> [f32; 6] {
 /// Converts linear RGB to gamma-encoded gray `L`.
 pub fn apply(src: &ImageF32, p: &BwParams) -> GrayF32 {
     let mut out = GrayF32::new(src.w, src.h);
-    let hue = p.hue_deg.to_radians();
-    let (ch, sh) = (cosf(hue), libm::sinf(hue));
     let sens_on = p.sensitivity.iter().any(|&t| t != 0.0);
+    if !sens_on && p.strength.as_constant() == Some(0.0) {
+        // Plain luminance.
+        par::for_each_chunk_mut(&mut out.data, |start, chunk| {
+            for (l, px) in chunk.iter_mut().zip(&src.data[start..]) {
+                *l = linear_to_srgb(clamp01(luma709(*px)));
+            }
+        });
+    } else if sens_on {
+        convert::<true>(src, p, &mut out);
+    } else {
+        convert::<false>(src, p, &mut out);
+    }
+    out
+}
+
+/// The general conversion. `SENS` (sensitivity in use) is a compile-time switch: in the wasm plug-in
+/// one loop for both cases cost as much as the sensitivity maths even when it was off.
+fn convert<const SENS: bool>(src: &ImageF32, p: &BwParams, out: &mut GrayF32) {
+    let (ch, sh) = (cos_deg(p.hue_deg), sin_deg(p.hue_deg));
+    // Σ wᵢ(H)·tᵢ depends only on the hue: tabulated in quarter degrees (interpolation error < 1e-5).
+    let sens: Vec<f32> = if SENS {
+        (0..=SENS_STEPS)
+            .map(|k| {
+                let w = sensitivity_weights(k as f32 * (360.0 / SENS_STEPS as f32));
+                w.iter().zip(&p.sensitivity).map(|(w, t)| w * t).sum()
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     par::for_each_chunk_mut(&mut out.data, |start, chunk| {
         for (j, l) in chunk.iter_mut().enumerate() {
             let i = start + j;
             let px = src.data[i];
             let y = luma709(px);
             let strength = p.strength.at(i);
-            if strength == 0.0 && !sens_on {
+            if strength == 0.0 && !SENS {
                 *l = linear_to_srgb(clamp01(y));
                 continue;
             }
@@ -83,13 +116,14 @@ pub fn apply(src: &ImageF32, p: &BwParams) -> GrayF32 {
                 1.0
             } else {
                 // cos(H − hue) = cos H cos hue + sin H sin hue
-                let hr = h.to_radians();
-                let c = cosf(hr) * ch + libm::sinf(hr) * sh;
+                let c = cos_deg(h) * ch + sin_deg(h) * sh;
                 1.0 + K_CF * strength * sat * c
             };
-            let g_sens = if sens_on && sat > 0.0 {
-                let w = sensitivity_weights(h);
-                let s: f32 = w.iter().zip(&p.sensitivity).map(|(w, t)| w * t).sum();
+            let g_sens = if SENS && sat > 0.0 {
+                // h is in 0..360 (rgb_to_hue_sat), so the index stays inside the table.
+                let x = (h * (SENS_STEPS as f32 / 360.0)).clamp(0.0, SENS_STEPS as f32 - 1e-3);
+                let i = x as usize;
+                let s = sens[i] + (sens[i + 1] - sens[i]) * (x - i as f32);
                 1.0 + K_SENS * sat * s
             } else {
                 1.0
@@ -97,7 +131,6 @@ pub fn apply(src: &ImageF32, p: &BwParams) -> GrayF32 {
             *l = linear_to_srgb(clamp01(y * g_cf.max(0.05) * g_sens.max(0.05)));
         }
     });
-    out
 }
 
 #[cfg(test)]

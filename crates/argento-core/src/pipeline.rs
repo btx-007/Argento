@@ -23,7 +23,7 @@
 //! They are measured once on the preview proxy and stored in [`RenderCtx`]; the full-resolution render
 //! reuses them via [`RenderCtx::for_full_res`], so the exported file looks like the preview.
 
-use crate::filters::basic::{self, Band, StructureParams};
+use crate::filters::basic::{self, Band, Radii, StructureParams};
 use crate::filters::borders::{self, BorderParams};
 use crate::filters::burn::BurnMap;
 use crate::filters::grain::{self, GrainLayer};
@@ -53,6 +53,8 @@ pub struct RenderCtx {
     pub canvas: Option<[u32; 2]>,
     /// Extra seed mixed into the grain noise (0 by default).
     pub seed: u32,
+    /// Largest blur size in pixels, `None` = no limit (see [`Radii::max_px`]; set by [`crate::lite`]).
+    pub max_blur_px: Option<f32>,
     /// Reference colours of local adjustments, measured once (on the proxy) and reused by tiles and
     /// the full-resolution render.
     pub local_refs: alloc::vec::Vec<RefColor>,
@@ -67,6 +69,7 @@ impl Default for RenderCtx {
             origin: [0, 0],
             canvas: None,
             seed: 0,
+            max_blur_px: None,
             local_refs: alloc::vec::Vec::new(),
         }
     }
@@ -98,6 +101,14 @@ impl RenderCtx {
     /// Short side of the canvas when it is set (tiles), for blur radii given in % of `S`.
     pub fn canvas_short(&self) -> Option<f32> {
         self.canvas.map(|[w, h]| w.min(h) as f32)
+    }
+
+    /// How blur radii in % of the short side become pixels for this render.
+    pub fn radii(&self) -> Radii {
+        Radii {
+            short: self.canvas_short(),
+            max_px: self.max_blur_px,
+        }
     }
 
     /// Where an image of `w × h` render pixels sits on the canvas.
@@ -199,8 +210,8 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
         basic::tone_band(l, Band::Highlights, &f(b.highlights));
         basic::tone_band(l, Band::Midtones, &f(b.midtones));
         basic::tone_band(l, Band::Shadows, &f(b.shadows));
-        let short = ctx.canvas_short();
-        basic::dynamic_brightness(l, &f(b.dynamic_brightness), short);
+        let radii = ctx.radii();
+        basic::dynamic_brightness(l, &f(b.dynamic_brightness), radii);
 
         // Contrast group.
         let contrast = lf.take(LocalSlider::Contrast, b.contrast * k);
@@ -215,9 +226,9 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
             l,
             &lf.take(LocalSlider::AmplifyWhites, b.amplify_whites * k),
             &lf.take(LocalSlider::AmplifyBlacks, b.amplify_blacks * k),
-            short,
+            radii,
         );
-        basic::soft_contrast(l, &soft, pivot, short);
+        basic::soft_contrast(l, &soft, pivot, radii);
 
         // Structure group.
         basic::structure(
@@ -229,7 +240,7 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
                 shadows: b.structure_shadows * k,
                 fine: lf.take(LocalSlider::FineStructure, b.fine_structure * k),
                 scale: ctx.scale,
-                short,
+                radii,
             },
         );
 

@@ -12,10 +12,11 @@
 //! * [`local`]: parameter fields (`global + local delta`) used by every tone filter.
 //! * [`filters`]: one module per filter.
 //! * [`pipeline`]: the fixed processing order (BUILD_PLAN §5).
+//! * [`lite`]: the reduced, tile-by-tile pipeline of the PhotoCraft filter plug-in.
 //!
 //! Builds as `no_std + alloc` with `--no-default-features`.
 
-#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(not(any(feature = "std", feature = "std-math")), no_std)]
 
 extern crate alloc;
 
@@ -23,6 +24,7 @@ pub mod blur;
 pub mod color;
 pub mod filters;
 pub mod image;
+pub mod lite;
 pub mod local;
 pub mod math;
 pub mod noise;
@@ -30,6 +32,7 @@ pub mod par;
 pub mod pipeline;
 pub mod presets;
 pub mod settings;
+pub mod tables;
 
 pub use image::{GrayF32, ImageF32};
 pub use local::field::Field;

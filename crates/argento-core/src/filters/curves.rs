@@ -113,10 +113,12 @@ pub fn apply_levels(l: &mut GrayF32, lv: &Levels) {
     let s = lv.shadows / 100.0;
     let h = (lv.highlights / 100.0).max(s + 1e-4);
     let inv_gamma = 1.0 / powf(2.0, (lv.midtones - 50.0) / 25.0);
+    // Tabulated power (relative error < 3e-6): a `powf` per pixel dominated this step in the wasm plug-in.
+    let pow = crate::tables::PowFixed::new(inv_gamma);
     par::for_each_chunk_mut(&mut l.data, |_, chunk| {
         for v in chunk {
             let x = clamp01((*v - s) / (h - s));
-            *v = powf(x, inv_gamma);
+            *v = pow.pow(x);
         }
     });
 }

@@ -5,11 +5,15 @@
 //!                   [--film pan400] [--filter red] [--strength 100] [--brightness 0] [--contrast 40]
 //! argento-cli presets --in photo.jpg --out sheet.jpg --presets 000,012,021   # before/after sheet
 //! argento-cli sheet --in photo.jpg --out samples/pilot_filters.jpg     # all six colour filters side by side
+//! argento-cli lite --in a.tif --out b.tif --look "027 Glowing Skin" [--params '{"contrast":20}']
+//!                                                                       # as the PhotoCraft plug-in renders
 //! argento-cli list                                                      # presets and films
 //! argento-cli bench [--megapixels 24]                                   # preview render timing
 //! ```
 
 use anyhow::{Context, Result};
+use argento_core::color::{linear_to_srgb, srgb_to_linear};
+use argento_core::lite;
 use argento_core::presets::builtin;
 use argento_core::presets::films::{film_by_name, FILMS};
 use argento_core::settings::{ColorFilter, ColorFilterPreset, Settings};
@@ -163,6 +167,25 @@ enum Cmd {
         #[command(flatten)]
         look: Look,
     },
+    /// Render the whole image the way the PhotoCraft filter plug-in does (lite pipeline, BUILD_PLAN §11.4).
+    Lite {
+        #[arg(long = "in")]
+        input: PathBuf,
+        #[arg(long = "out")]
+        output: PathBuf,
+        /// Built-in look (number, name or both). Overrides `look` in --params.
+        #[arg(long)]
+        look: Option<String>,
+        /// The plug-in's parameters as JSON, e.g. '{"look":"021","contrast":20,"toning":"Sepia 1"}'.
+        #[arg(long)]
+        params: Option<String>,
+        /// Output bit depth for TIFF/PNG (8 or 16). JPEG is always 8.
+        #[arg(long, default_value_t = 16)]
+        depth: u8,
+        /// JPEG quality.
+        #[arg(long, default_value_t = 90)]
+        quality: u8,
+    },
     /// List built-in presets and films.
     List,
     /// Time the preview render of a synthetic image.
@@ -294,6 +317,50 @@ fn main() -> Result<()> {
                 output.display(),
                 names.join(" | ")
             );
+        }
+        Cmd::Lite {
+            input,
+            output,
+            look,
+            params,
+            depth,
+            quality,
+        } => {
+            let mut p: lite::LiteParams = match &params {
+                Some(j) => serde_json::from_str(j).context("cannot read --params")?,
+                None => lite::LiteParams::default(),
+            };
+            if let Some(l) = look {
+                p.look = l;
+            }
+            let src = argento_io::load(&input)?;
+            let (w, h) = (src.image.w, src.image.h);
+            // The plug-in receives the stored (encoded) values, so encode, render, decode.
+            let mut buf: Vec<f32> = src
+                .image
+                .data
+                .iter()
+                .flat_map(|px| px.map(linear_to_srgb))
+                .collect();
+            let t = Instant::now();
+            lite::render_tile(&mut buf, 3, true, &lite::Tile::whole(w, h), &p)
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
+            let ms = t.elapsed().as_secs_f64() * 1e3;
+            let mut out = ImageF32::new(w, h);
+            for (px, c) in out.data.iter_mut().zip(buf.as_chunks::<3>().0) {
+                *px = c.map(srgb_to_linear);
+            }
+            argento_io::save_with_meta(
+                &output,
+                &out,
+                SaveOptions {
+                    bit_depth: depth,
+                    jpeg_quality: quality,
+                    dpi: None,
+                },
+                &src.meta,
+            )?;
+            eprintln!("{w}×{h}: lite render {ms:.0} ms → {}", output.display());
         }
         Cmd::List => {
             println!("Presets:");

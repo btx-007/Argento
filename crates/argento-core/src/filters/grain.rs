@@ -15,6 +15,7 @@ use crate::image::GrayF32;
 use crate::math::{ceilf, clamp01, expf, floorf, lerp, sqrtf, tanhf};
 use crate::noise;
 use crate::par;
+use crate::tables::tanh;
 use alloc::vec;
 use alloc::vec::Vec;
 
@@ -86,7 +87,7 @@ pub fn add(l: &mut GrayF32, layer: &GrainLayer, canvas: &Canvas, scale: f32) {
         for (j, v) in chunk.iter_mut().enumerate() {
             let mut g = n.data[start + j];
             if h > 0.0 {
-                g = lerp(g, tanhf(2.5 * g) * k, h);
+                g = lerp(g, tanh(2.5 * g) * k, h);
             }
             *v = clamp01(*v + a * amp(*v) * g);
         }
@@ -130,10 +131,12 @@ pub fn noise_field(w: u32, h: u32, canvas: &Canvas, scale: f32, sigma: f32, seed
             .iter()
             .map(|&ix| noise::gaussian_fast(ix, iy, seed))
             .collect();
-        for (x, v) in row.iter_mut().enumerate() {
+        // Windows instead of indexing: no bounds checks (much cheaper in the wasm plug-in); same sums
+        // in the same order.
+        for (v, win) in row.iter_mut().zip(white.windows(k.len())) {
             let mut acc = 0.0f32;
-            for (j, kj) in k.iter().enumerate() {
-                acc += kj * white[x + j];
+            for (kj, s) in k.iter().zip(win) {
+                acc += kj * s;
             }
             *v = acc;
         }
@@ -167,7 +170,9 @@ mod tests {
             let len = n.data.len() as f32;
             let mean = n.data.iter().sum::<f32>() / len;
             let var = n.data.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / len;
-            // A blurred field has ~ w·h/(4πσ²) independent samples, so its mean wanders by ~1/√that.`n            let tol = 4.0 / (len / (4.0 * core::f32::consts::PI * sigma.max(0.3).powi(2))).sqrt();`n            assert!(mean.abs() < tol, "σ {sigma}: mean {mean} (tolerance {tol})");
+            // A blurred field has ~ w·h/(4πσ²) independent samples, so its mean wanders by ~1/√that.
+            let tol = 4.0 / (len / (4.0 * core::f32::consts::PI * sigma.max(0.3).powi(2))).sqrt();
+            assert!(mean.abs() < tol, "σ {sigma}: mean {mean} (tolerance {tol})");
             assert!(
                 (var.sqrt() - 1.0).abs() < 0.1,
                 "σ {sigma}: std {}",

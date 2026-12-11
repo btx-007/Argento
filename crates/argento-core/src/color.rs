@@ -1,23 +1,30 @@
-//! Colour helpers (BUILD_PLAN §3): exact sRGB transfer functions, HSV, Rec.709 luma.
+//! Colour helpers (BUILD_PLAN §3): sRGB transfer functions, HSV, Rec.709 luma.
+//!
+//! The sRGB curves use interpolated tables on 0..1 (`tables.rs`, error < 1e-6) and the exact formula
+//! outside that range.
 
 use crate::math::powf;
 use alloc::vec::Vec;
 
-/// sRGB-encoded value (0..1) → linear light (exact sRGB EOTF).
+/// sRGB-encoded value (0..1) → linear light (sRGB EOTF).
 #[inline]
 pub fn srgb_to_linear(v: f32) -> f32 {
     if v <= 0.04045 {
         v / 12.92
+    } else if v < 1.0 {
+        crate::tables::srgb_decode(v)
     } else {
         powf((v + 0.055) / 1.055, 2.4)
     }
 }
 
-/// Linear light (0..1) → sRGB-encoded value (exact inverse of [`srgb_to_linear`]).
+/// Linear light (0..1) → sRGB-encoded value (inverse of [`srgb_to_linear`]).
 #[inline]
 pub fn linear_to_srgb(v: f32) -> f32 {
     if v <= 0.003_130_8 {
         v * 12.92
+    } else if v < 1.0 {
+        crate::tables::srgb_encode(v)
     } else {
         1.055 * powf(v, 1.0 / 2.4) - 0.055
     }

@@ -1,0 +1,21 @@
+[package]
+name = "argento-filter"
+description = "Argento B&W: PhotoCraft filter plug-in (WebAssembly, no imports) applying Argento's built-in looks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+# cdylib = the .wasm PhotoCraft loads; rlib = the same code for the host-side tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# `std-math`: exact float operations as WebAssembly instructions; no threads (see argento-core).
+argento-core = { path = "../../crates/argento-core", default-features = false, features = ["std-math"] }
+serde = { workspace = true }
+serde_json = "1"
+
+[dev-dependencies]
+# The interpreter PhotoCraft itself runs plug-ins with: the tests load the built .wasm the same way.
+wasmi = "2"
+argento-core = { path = "../../crates/argento-core" }

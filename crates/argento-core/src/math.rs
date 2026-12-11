@@ -1,5 +1,5 @@
-//! Float math that works with and without `std` (always via `libm`, so results are identical
-//! in the desktop app and in the wasm plug-in).
+//! Float math that works with and without `std`. Inexact functions (powf, cos, exp, …) always go
+//! through `libm`, so results are identical in the desktop app and in the wasm plug-in.
 
 #[inline]
 pub fn powf(x: f32, y: f32) -> f32 {
@@ -13,20 +13,37 @@ pub fn cosf(x: f32) -> f32 {
 pub fn tanhf(x: f32) -> f32 {
     libm::tanhf(x)
 }
+// Square root, floor, ceil and round are exact operations, so the standard library (which uses the
+// processor's or WebAssembly's own instructions) gives the same results as libm. Without `std`, libm
+// runs software versions, which cost hundreds of instructions each in the interpreted plug-in; so the
+// plug-in enables `std-math` (see `docs/tuning.md`, Phase 9).
 #[inline]
 pub fn sqrtf(x: f32) -> f32 {
+    #[cfg(any(feature = "std", feature = "std-math"))]
+    return x.sqrt();
+    #[cfg(not(any(feature = "std", feature = "std-math")))]
     libm::sqrtf(x)
 }
 #[inline]
 pub fn floorf(x: f32) -> f32 {
+    #[cfg(any(feature = "std", feature = "std-math"))]
+    return x.floor();
+    #[cfg(not(any(feature = "std", feature = "std-math")))]
     libm::floorf(x)
 }
+/// Rounds half-way cases away from zero.
 #[inline]
 pub fn roundf(x: f32) -> f32 {
+    #[cfg(any(feature = "std", feature = "std-math"))]
+    return x.round();
+    #[cfg(not(any(feature = "std", feature = "std-math")))]
     libm::roundf(x)
 }
 #[inline]
 pub fn ceilf(x: f32) -> f32 {
+    #[cfg(any(feature = "std", feature = "std-math"))]
+    return x.ceil();
+    #[cfg(not(any(feature = "std", feature = "std-math")))]
     libm::ceilf(x)
 }
 #[inline]
