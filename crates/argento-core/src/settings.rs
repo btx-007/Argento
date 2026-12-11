@@ -829,6 +829,18 @@ pub struct MaskImage {
 
 /// Longest side an imported mask is stored at.
 pub const IMPORTED_MASK_LONG_EDGE: u32 = 1024;
+/// Longest side AI masks and depth maps are stored at (the models work at 1024 / 518 anyway).
+pub const AI_MASK_LONG_EDGE: u32 = 1024;
+/// Depth-mask trapezoid corners: nearness 0 (far) .. 1 (near).
+pub const DEPTH_TRAP_RANGE: Range = Range::new(0.0, 1.0, 0.5);
+
+/// One click of an AI selection: position (fractions of the image) and whether it adds the thing under
+/// it (`true`) or removes it (`false`, Alt-click).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AiPrompt {
+    pub pos: [f32; 2],
+    pub include: bool,
+}
 
 #[derive(Serialize, Deserialize)]
 struct MaskImageRepr {
@@ -892,6 +904,26 @@ pub enum LocalShape {
     Color { trap: [f32; 4], chain: bool },
     /// Mask imported from a grayscale file.
     Imported { name: String, mask: MaskImage },
+    /// Object / Area Selection AI (Phase 11): the clicks, and the mask the app's AI module made from them.
+    /// `made_from` is the list of clicks the stored mask belongs to; while it differs from `prompts` the app
+    /// computes a new mask. The engine only reads `mask` (feathered like a polygon).
+    Ai {
+        area: bool,
+        prompts: Vec<AiPrompt>,
+        #[serde(default)]
+        made_from: Vec<AiPrompt>,
+        #[serde(default)]
+        mask: MaskImage,
+        feather: f32,
+    },
+    /// Depth Mask AI (Phase 11): trapezoid `[a, b, c, d]` on nearness (0 far .. 1 near) over the depth map
+    /// the app's AI module made (empty until it is ready).
+    Depth {
+        trap: [f32; 4],
+        chain: bool,
+        #[serde(default)]
+        depth: MaskImage,
+    },
 }
 
 /// Which tool made an adjustment (for the add menu, icons and names).
@@ -903,6 +935,9 @@ pub enum LocalTool {
     Luminosity,
     Color,
     Imported,
+    ObjectAi,
+    AreaAi,
+    Depth,
 }
 
 impl LocalShape {
@@ -914,7 +949,35 @@ impl LocalShape {
             LocalShape::Luminosity { .. } => LocalTool::Luminosity,
             LocalShape::Color { .. } => LocalTool::Color,
             LocalShape::Imported { .. } => LocalTool::Imported,
+            LocalShape::Ai { area: false, .. } => LocalTool::ObjectAi,
+            LocalShape::Ai { area: true, .. } => LocalTool::AreaAi,
+            LocalShape::Depth { .. } => LocalTool::Depth,
         }
+    }
+
+    /// A new AI selection from one click (no mask yet).
+    pub fn ai(area: bool, at: [f32; 2], include: bool) -> Self {
+        LocalShape::Ai {
+            area,
+            prompts: alloc::vec![AiPrompt { pos: at, include }],
+            made_from: Vec::new(),
+            mask: MaskImage::default(),
+            feather: FEATHER_RANGE.default,
+        }
+    }
+
+    /// A new depth mask selecting the near half of the picture (no depth map yet).
+    pub fn depth() -> Self {
+        LocalShape::Depth {
+            trap: [0.45, 0.65, 1.0, 1.0],
+            chain: false,
+            depth: MaskImage::default(),
+        }
+    }
+
+    /// Depth trapezoid centred on nearness `n` (0..1).
+    pub fn depth_trap(n: f32) -> [f32; 4] {
+        [n - 0.2, n - 0.1, n + 0.1, n + 0.2].map(|v| DEPTH_TRAP_RANGE.clamp(v))
     }
 
     /// A new control point at `c`.
@@ -971,6 +1034,7 @@ impl LocalShape {
                     .fold([0.0, 0.0], |a, p| [a[0] + p[0], a[1] + p[1]]);
                 Some([s[0] / n, s[1] / n])
             }
+            LocalShape::Ai { prompts, .. } => prompts.iter().find(|p| p.include).map(|p| p.pos),
             _ => None,
         }
     }
@@ -1037,7 +1101,9 @@ impl LocalAdj {
         self.picker = None;
         match &mut self.shape {
             LocalShape::Point { diffusion, .. } => *diffusion = DIFFUSION_RANGE.default,
-            LocalShape::Polygon { feather, .. } => *feather = FEATHER_RANGE.default,
+            LocalShape::Polygon { feather, .. } | LocalShape::Ai { feather, .. } => {
+                *feather = FEATHER_RANGE.default
+            }
             _ => {}
         }
     }
@@ -1085,6 +1151,14 @@ impl LocalAdj {
             LocalShape::Luminosity { trap, .. } => clamp_trap(trap, LUM_TRAP_RANGE),
             LocalShape::Color { trap, .. } => clamp_trap(trap, HUE_TRAP_RANGE),
             LocalShape::Imported { .. } => {}
+            LocalShape::Ai {
+                prompts, feather, ..
+            } => {
+                prompts.retain(|p| p.pos[0].is_finite() && p.pos[1].is_finite());
+                prompts.iter_mut().for_each(|p| pos(&mut p.pos));
+                *feather = FEATHER_RANGE.clamp(*feather);
+            }
+            LocalShape::Depth { trap, .. } => clamp_trap(trap, DEPTH_TRAP_RANGE),
         }
     }
 }

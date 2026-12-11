@@ -86,6 +86,8 @@ pub struct LocalUi {
     /// Dot under the pointer (overlay preview).
     hover_dot: Option<usize>,
     mask_tex: Option<(MaskKey, TextureHandle)>,
+    /// State of the AI tools (set by the app every frame).
+    pub ai: crate::ai::AiStatus,
 }
 
 impl Default for LocalUi {
@@ -108,6 +110,7 @@ impl Default for LocalUi {
             band: None,
             hover_dot: None,
             mask_tex: None,
+            ai: Default::default(),
         }
     }
 }
@@ -128,6 +131,10 @@ struct MaskKey {
 pub struct LocalOut {
     pub edit: Edit,
     pub import_mask: bool,
+    /// The user asked for a missing AI model.
+    pub ai_want: Option<crate::ai::Model>,
+    /// Cancel the running model download.
+    pub ai_cancel: bool,
 }
 
 /// Screen geometry of the "after" image.
@@ -176,6 +183,9 @@ fn tool_key(t: LocalTool) -> &'static str {
         LocalTool::Luminosity => "local.luminosity",
         LocalTool::Color => "local.color",
         LocalTool::Imported => "local.imported",
+        LocalTool::ObjectAi => "local.ai_object",
+        LocalTool::AreaAi => "local.ai_area",
+        LocalTool::Depth => "local.ai_depth",
     }
 }
 
@@ -187,7 +197,15 @@ fn tool_icon(t: LocalTool) -> &'static str {
         LocalTool::Luminosity => "◐",
         LocalTool::Color => "◕",
         LocalTool::Imported => "▦",
+        LocalTool::ObjectAi => "◎",
+        LocalTool::AreaAi => "▧",
+        LocalTool::Depth => "◭",
     }
+}
+
+/// The AI tools that stay armed for several clicks.
+fn is_ai_tool(t: LocalTool) -> bool {
+    matches!(t, LocalTool::ObjectAi | LocalTool::AreaAi)
 }
 
 /// "Control Point 3": the tool's name and the next free number.
@@ -402,9 +420,20 @@ pub fn confirm_window(ctx: &egui::Context, s: &mut Settings, st: &mut LocalUi) -
 
 fn add_menu(ui: &mut Ui, s: &mut Settings, st: &mut LocalUi, out: &mut LocalOut) {
     ui.label(egui::RichText::new(tr("local.group_auto")).weak().small());
-    for k in ["local.ai_object", "local.ai_area"] {
-        ui.add_enabled(false, egui::Button::new(tr(k)))
-            .on_disabled_hover_text(tr("local.later"));
+    for t in [LocalTool::ObjectAi, LocalTool::AreaAi] {
+        let armed = st.tool == Some(t);
+        if ui
+            .selectable_label(armed, format!("{}  {}", tool_icon(t), tr(tool_key(t))))
+            .on_hover_text(tr("local.ai_hint"))
+            .clicked()
+        {
+            st.tool = if armed { None } else { Some(t) };
+            st.draft.clear();
+            // The first click starts a new selection.
+            st.selected = None;
+            s.local.present = true;
+            ui.close();
+        }
     }
     ui.separator();
     for t in [LocalTool::Point, LocalTool::Line, LocalTool::Polygon] {
@@ -437,8 +466,20 @@ fn add_menu(ui: &mut Ui, s: &mut Settings, st: &mut LocalUi, out: &mut LocalOut)
             ui.close();
         }
     }
-    ui.add_enabled(false, egui::Button::new(tr("local.ai_depth")))
-        .on_disabled_hover_text(tr("local.later"));
+    if ui
+        .button(format!(
+            "{}  {}",
+            tool_icon(LocalTool::Depth),
+            tr("local.ai_depth")
+        ))
+        .on_hover_text(tr("local.depth_hint"))
+        .clicked()
+    {
+        st.tool = None;
+        st.add(s, LocalAdj::new(String::new(), LocalShape::depth()));
+        changed(&mut out.edit, false);
+        ui.close();
+    }
     ui.separator();
     if ui.button(format!("▦  {}", tr("local.import"))).clicked() {
         out.import_mask = true;
@@ -497,6 +538,8 @@ pub fn section(ui: &mut Ui, s: &mut Settings, st: &mut LocalUi, has_image: bool)
             if let Some(t) = st.tool {
                 let hint = if t == LocalTool::Polygon {
                     tr("local.polygon_hint")
+                } else if is_ai_tool(t) {
+                    tr("local.ai_hint")
                 } else {
                     tr("local.tool_hint")
                 };
@@ -644,11 +687,43 @@ fn options(ui: &mut Ui, s: &mut Settings, st: &mut LocalUi, i: usize, out: &mut 
         ui.label(egui::RichText::new(tr("local.selectivity")).italics());
         match &mut a.shape {
             LocalShape::Luminosity { trap, chain } => {
-                *e |= trap_editor(ui, "lum", trap, chain, false);
+                *e |= trap_editor(ui, "lum", trap, chain, TrapKind::Lum);
             }
             LocalShape::Color { trap, chain } => {
                 *e |= channel_buttons(ui, trap);
-                *e |= trap_editor(ui, "hue", trap, chain, true);
+                *e |= trap_editor(ui, "hue", trap, chain, TrapKind::Hue);
+            }
+            LocalShape::Depth { trap, chain, depth } => {
+                let ready = depth.w > 0;
+                ai_status(
+                    ui,
+                    &st.ai,
+                    ready,
+                    crate::ai::Model::Depth,
+                    &mut out.ai_want,
+                    &mut out.ai_cancel,
+                );
+                *e |= trap_editor(ui, "depth", trap, chain, TrapKind::Depth);
+            }
+            LocalShape::Ai {
+                prompts,
+                made_from,
+                feather,
+                ..
+            } => {
+                let ready = prompts == made_from;
+                ai_status(
+                    ui,
+                    &st.ai,
+                    ready,
+                    crate::ai::Model::Segment,
+                    &mut out.ai_want,
+                    &mut out.ai_cancel,
+                );
+                if ready {
+                    ui.label(egui::RichText::new(tr("local.ai_refine")).small().weak());
+                }
+                *e |= Slider::pct(tr("local.feather"), FEATHER_RANGE).show(ui, feather);
             }
             LocalShape::Point {
                 size, diffusion, ..
@@ -806,7 +881,64 @@ fn channel_buttons(ui: &mut Ui, trap: &mut [f32; 4]) -> Edit {
 /// Trapezoid editor (§7.4): a gradient strip with the four corners as handles. With `chain`, moving an
 /// upper (lower) handle mirrors the other upper (lower) one. The luminosity version has zone tiles 0–10
 /// below (click = that zone ± 0.05, Shift-click extends).
-fn trap_editor(ui: &mut Ui, id: &str, trap: &mut [f32; 4], chain: &mut bool, hue: bool) -> Edit {
+/// What a trapezoid editor works on.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TrapKind {
+    /// Luminosity 0..1, with zone tiles.
+    Lum,
+    /// Hue in degrees, wrapping.
+    Hue,
+    /// Nearness 0 (far) .. 1 (near).
+    Depth,
+}
+
+/// One line under an AI adjustment's heading: working, model missing, or nothing.
+fn ai_status(
+    ui: &mut Ui,
+    st: &crate::ai::AiStatus,
+    ready: bool,
+    model: crate::ai::Model,
+    want: &mut Option<crate::ai::Model>,
+    cancel: &mut bool,
+) {
+    if ready {
+        return;
+    }
+    ui.horizontal(|ui| {
+        if let Some(f) = st.downloading {
+            ui.add(
+                egui::ProgressBar::new(f)
+                    .desired_width(160.0)
+                    .show_percentage(),
+            );
+            ui.label(egui::RichText::new(tr("ai.downloading")).small());
+            if ui
+                .small_button("✕")
+                .on_hover_text(tr("ai.cancel"))
+                .clicked()
+            {
+                *cancel = true;
+            }
+        } else if st.missing == Some(model) {
+            ui.label(egui::RichText::new(tr("ai.missing")).small().color(ORANGE));
+            if ui.small_button(tr("ai.download")).clicked() {
+                *want = Some(model);
+            }
+        } else if st.working {
+            ui.spinner();
+            ui.label(egui::RichText::new(tr("ai.working")).small());
+        }
+    });
+}
+
+fn trap_editor(
+    ui: &mut Ui,
+    id: &str,
+    trap: &mut [f32; 4],
+    chain: &mut bool,
+    kind: TrapKind,
+) -> Edit {
+    let hue = kind == TrapKind::Hue;
     let mut e = Edit::default();
     let (lo, hi) = if hue {
         let m = (trap[1] + trap[2]) / 2.0;
@@ -894,7 +1026,14 @@ fn trap_editor(ui: &mut Ui, id: &str, trap: &mut [f32; 4], chain: &mut bool, hue
             *chain = !*chain;
         }
     });
-    if !hue {
+    if kind == TrapKind::Depth {
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(tr("local.far")).small().weak());
+            ui.add_space((w - 70.0).max(0.0));
+            ui.label(egui::RichText::new(tr("local.near")).small().weak());
+        });
+    }
+    if kind == TrapKind::Lum {
         // Zone tiles 0–10.
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 1.0;
@@ -1105,7 +1244,8 @@ pub fn on_image(
     }
     let show_for = st.hover_dot.or(st.selected);
     let dragging = st.drag.is_some();
-    if (over || dragging) && st.overlay != OverlayMode::None && st.tool.is_none() {
+    // The overlay stays on while an AI selection is being refined, so each click shows its result.
+    if (over || dragging) && st.overlay != OverlayMode::None && st.tool.is_none_or(is_ai_tool) {
         if let Some((img, id)) = small {
             let which = if st.overlay == OverlayMode::Bw {
                 None
@@ -1292,6 +1432,15 @@ pub fn on_image(
     } else if let Some(c) = click {
         // A plain click on the image (no handle under it).
         match st.selected.and_then(|i| s.local.list.get_mut(i)) {
+            Some(a) if matches!(a.shape, LocalShape::Depth { .. }) => {
+                // Depth mask: centre on the nearness under the pointer.
+                if let LocalShape::Depth { trap, depth, .. } = &mut a.shape {
+                    if let Some(n) = sample_mask(depth, c) {
+                        *trap = LocalShape::depth_trap(n);
+                        changed(&mut e, false);
+                    }
+                }
+            }
             Some(a)
                 if matches!(
                     a.shape,
@@ -1358,6 +1507,14 @@ fn undo_offset(a: &mut LocalAdj) {
     offset(a, -0.03);
 }
 
+/// Value (0..1) of a stored mask at image position `c`.
+fn sample_mask(m: &MaskImage, c: [f32; 2]) -> Option<f32> {
+    let x = (c[0] * m.w as f32) as i64;
+    let y = (c[1] * m.h as f32) as i64;
+    (x >= 0 && y >= 0 && x < m.w as i64 && y < m.h as i64)
+        .then(|| m.data[y as usize * m.w as usize + x as usize] as f32 / 255.0)
+}
+
 fn sample(img: &ImageF32, c: [f32; 2]) -> Option<[f32; 3]> {
     let x = (c[0] * img.w as f32) as i64;
     let y = (c[1] * img.h as f32) as i64;
@@ -1414,6 +1571,30 @@ fn place(
                 }
             }
             st.draft.push(at);
+        }
+        LocalTool::ObjectAi | LocalTool::AreaAi => {
+            let area = tool == LocalTool::AreaAi;
+            // Further clicks refine the selected selection of the same kind: a click adds what is
+            // under it, Alt-click removes it.
+            if let Some(LocalShape::Ai {
+                area: a, prompts, ..
+            }) = st
+                .selected
+                .and_then(|i| s.local.list.get_mut(i))
+                .map(|a| &mut a.shape)
+            {
+                if *a == area {
+                    prompts.push(AiPrompt {
+                        pos: at,
+                        include: !neutral,
+                    });
+                    changed(e, false);
+                    return;
+                }
+            }
+            // A new selection (Alt on the first click: a neutral one that only protects).
+            st.add(s, new(LocalShape::ai(area, at, true)));
+            changed(e, false);
         }
         _ => {}
     }
@@ -1602,6 +1783,26 @@ fn draw_adj(
                         p.circle(*q, 4.0, Color32::from_gray(30), Stroke::new(1.5, col));
                     }
                 }
+            }
+        }
+        LocalShape::Ai { prompts, .. } if sel => {
+            // Every click: green + adds, red − removes (the first "+" is the dot below).
+            for (k, q) in prompts.iter().enumerate().skip(1) {
+                let c = geo.to_screen(q.pos);
+                let (fill, mark) = if q.include {
+                    (Color32::from_rgb(40, 160, 70), "+")
+                } else {
+                    (RED, "−")
+                };
+                p.circle(c, 6.0, fill, Stroke::new(1.5, Color32::BLACK));
+                p.text(
+                    c,
+                    Align2::CENTER_CENTER,
+                    mark,
+                    FontId::proportional(11.0),
+                    Color32::WHITE,
+                );
+                let _ = k;
             }
         }
         _ => {}
@@ -2004,6 +2205,86 @@ mod tests {
         // The panel slider reads the same field: set it there and the on-image one sees it.
         s.local.list[0].values.set(LocalSlider::Brightness, -25.0);
         assert_eq!(s.local.list[0].values.get(LocalSlider::Brightness), -25.0);
+    }
+
+    #[test]
+    fn ai_tool_clicks_start_and_refine_a_selection() {
+        let mut s = Settings::neutral();
+        let mut st = LocalUi {
+            tool: Some(LocalTool::ObjectAi),
+            ..Default::default()
+        };
+        let ctx = egui::Context::default();
+        let g = geo();
+        let mut input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))),
+            ..Default::default()
+        };
+        let mut time = 1.0;
+        let mut frame = |input: &mut egui::RawInput, s: &mut Settings, st: &mut LocalUi| {
+            input.time = Some(time);
+            time += 0.05;
+            let mut o = ctx.run_ui(input.clone(), |ui| {
+                egui::CentralPanel::default().show(ui, |ui| {
+                    on_image(ui, g, s, st, None, None);
+                });
+            });
+            o.textures_delta.clear();
+        };
+        frame(&mut input, &mut s, &mut st);
+        let mut click = |at: [f32; 2], mods: Modifiers, s: &mut Settings, st: &mut LocalUi| {
+            let p = g.to_screen(at);
+            for ev in [
+                egui::Event::ModifiersChanged(mods),
+                egui::Event::PointerMoved(p),
+                egui::Event::PointerButton {
+                    pos: p,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: mods,
+                },
+                egui::Event::PointerButton {
+                    pos: p,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: mods,
+                },
+            ] {
+                input.events = vec![ev];
+                frame(&mut input, s, st);
+            }
+            input.events.clear();
+            frame(&mut input, s, st);
+        };
+        // First click: a new Object Selection with one "add" click.
+        click([0.3, 0.4], Modifiers::NONE, &mut s, &mut st);
+        assert_eq!(s.local.list.len(), 1);
+        // Alt-click: takes a part away from the same selection.
+        click([0.6, 0.7], Modifiers::ALT, &mut s, &mut st);
+        // Plain click: adds to it.
+        click([0.8, 0.2], Modifiers::NONE, &mut s, &mut st);
+        match &s.local.list[0].shape {
+            LocalShape::Ai {
+                area,
+                prompts,
+                made_from,
+                ..
+            } => {
+                assert!(!area);
+                assert_eq!(prompts.len(), 3);
+                assert!((prompts[0].pos[0] - 0.3).abs() < 0.01 && prompts[0].include);
+                assert!(!prompts[1].include && prompts[2].include);
+                // No mask yet: the app's AI worker makes it.
+                assert!(made_from.is_empty());
+            }
+            other => panic!("{other:?}"),
+        }
+        // The other AI tool starts a selection of its own.
+        st.tool = Some(LocalTool::AreaAi);
+        click([0.1, 0.9], Modifiers::NONE, &mut s, &mut st);
+        assert_eq!(s.local.list.len(), 2);
+        assert_eq!(s.local.list[1].shape.tool(), LocalTool::AreaAi);
+        assert_eq!(s.local.list[1].name, "Area Selection AI 1");
     }
 
     #[test]

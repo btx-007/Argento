@@ -33,3 +33,5 @@ codegen-units = 4
 opt-level = 3
 [profile.dev.package.argento-core]
 opt-level = 3
+[profile.dev.package.argento-ai]
+opt-level = 3

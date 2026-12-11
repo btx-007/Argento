@@ -22,6 +22,7 @@ copyright = "Apache-2.0"
 argento-core = { workspace = true }
 argento-io = { workspace = true }
 argento-photocraft = { workspace = true }
+argento-ai = { path = "../argento-ai" }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

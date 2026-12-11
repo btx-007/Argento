@@ -10,6 +10,8 @@
 //! the app downloads them on first use. This crate only turns pixels into masks; how a mask changes
 //! the image stays in `argento-core`.
 
+pub mod models;
+
 use std::path::Path;
 use std::sync::Arc;
 

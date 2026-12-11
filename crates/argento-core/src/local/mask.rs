@@ -197,6 +197,15 @@ pub fn adjustment_mask(adj: &LocalAdj, ms: &mut MaskSource, refs: &mut Vec<RefCo
         }
         LocalShape::Luminosity { .. } | LocalShape::Color { .. } => m.data.fill(1.0),
         LocalShape::Imported { mask, .. } => sample_imported(&mut m, mask, &canvas),
+        LocalShape::Ai { mask, feather, .. } => {
+            sample_imported(&mut m, mask, &canvas);
+            let sigma = feather / 100.0 * 0.05 * short;
+            if sigma > 0.3 {
+                m = gaussian_blur(&m, sigma);
+            }
+        }
+        // Nearness for now; the trapezoid below turns it into the mask.
+        LocalShape::Depth { depth, .. } => sample_imported(&mut m, depth, &canvas),
     }
 
     // Colour part.
@@ -209,6 +218,18 @@ pub fn adjustment_mask(adj: &LocalAdj, ms: &mut MaskSource, refs: &mut Vec<RefCo
                     *v *= trapezoid(trap, l);
                 }
             });
+        }
+        LocalShape::Depth { trap, depth, .. } => {
+            if depth.w == 0 {
+                // No depth map yet: no effect.
+                m.data.fill(0.0);
+            } else {
+                par::for_each_chunk_mut(&mut m.data, |_, chunk| {
+                    for v in chunk {
+                        *v = trapezoid(trap, *v);
+                    }
+                });
+            }
         }
         LocalShape::Color { trap, .. } => {
             let src = &ms.src.data;
@@ -445,7 +466,9 @@ pub fn mask_from_image(img: &ImageF32) -> MaskImage {
 pub fn mask_reach_pct(s: &Settings) -> f32 {
     s.active_locals()
         .map(|a| match &a.shape {
-            LocalShape::Polygon { feather, .. } => 2.0 * feather / 100.0 * 5.0,
+            LocalShape::Polygon { feather, .. } | LocalShape::Ai { feather, .. } => {
+                2.0 * feather / 100.0 * 5.0
+            }
             _ => 0.0,
         })
         .fold(0.0, f32::max)
@@ -608,6 +631,68 @@ mod tests {
             &flat(2, 1, [0.5; 3]),
         );
         assert_eq!(g.data, vec![0.0, 0.0]);
+    }
+
+    fn mask_image(w: u32, h: u32, f: impl Fn(u32, u32) -> u8) -> MaskImage {
+        let data = (0..h)
+            .flat_map(|y| (0..w).map(move |x| (x, y)))
+            .map(|(x, y)| f(x, y))
+            .collect();
+        MaskImage {
+            w,
+            h,
+            data: alloc::sync::Arc::new(data),
+        }
+    }
+
+    #[test]
+    fn ai_mask_is_used_and_feathered() {
+        let img = flat(40, 40, [0.3; 3]);
+        let mut a = LocalAdj::new("o".into(), LocalShape::ai(false, [0.25, 0.5], true));
+        // No mask yet: no effect.
+        assert!(mask_of(&a, &img).data.iter().all(|&v| v == 0.0));
+        if let LocalShape::Ai { mask, .. } = &mut a.shape {
+            *mask = mask_image(20, 20, |x, _| if x < 10 { 255 } else { 0 });
+        }
+        let hard = mask_of(&a, &img);
+        assert!(hard.data[20 * 40 + 5] > 0.99 && hard.data[20 * 40 + 35] < 0.01);
+        if let LocalShape::Ai { feather, .. } = &mut a.shape {
+            *feather = 100.0;
+        }
+        let soft = mask_of(&a, &img);
+        // Feathering spreads the edge: just outside it now gets some effect.
+        assert!(soft.data[20 * 40 + 22] > hard.data[20 * 40 + 22] + 0.05);
+    }
+
+    #[test]
+    fn depth_mask_follows_its_trapezoid() {
+        let img = flat(10, 1, [0.3; 3]);
+        let mut a = LocalAdj::new("d".into(), LocalShape::depth());
+        // No depth map yet: no effect.
+        assert!(mask_of(&a, &img).data.iter().all(|&v| v == 0.0));
+        if let LocalShape::Depth { depth, trap, .. } = &mut a.shape {
+            // Nearness grows to the right.
+            *depth = mask_image(10, 1, |x, _| (x * 255 / 9) as u8);
+            *trap = [0.5, 0.7, 1.0, 1.0];
+        }
+        let m = mask_of(&a, &img);
+        assert_eq!(m.data[0], 0.0);
+        assert!(m.data[9] > 0.99);
+        assert!(m.data[5] > 0.0 && m.data[5] < 1.0);
+    }
+
+    #[test]
+    fn ai_shapes_survive_json() {
+        let mut s = settings(vec![
+            LocalAdj::new("o".into(), LocalShape::ai(true, [0.2, 0.3], true)),
+            LocalAdj::new("d".into(), LocalShape::depth()),
+        ]);
+        if let LocalShape::Ai { mask, .. } = &mut s.local.list[0].shape {
+            *mask = mask_image(3, 2, |x, y| (x * 40 + y) as u8);
+        }
+        let json = serde_json::to_string(&s).unwrap();
+        let back: Settings = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.local.list, s.local.list);
     }
 
     #[test]

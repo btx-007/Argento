@@ -140,6 +140,8 @@ pub struct ArgentoApp {
     /// Quit was chosen in the tray menu: let the window close for real.
     quitting: bool,
     _hotkey: Option<global_hotkey::GlobalHotKeyManager>,
+    /// AI masks: worker, model downloads.
+    ai: crate::ai::AiState,
     ctx: egui::Context,
 }
 
@@ -231,6 +233,10 @@ impl ArgentoApp {
             tray: None,
             quitting: false,
             _hotkey: hotkey,
+            ai: {
+                let c = ctx.clone();
+                crate::ai::AiState::new(move || c.request_repaint())
+            },
             ctx,
         };
         {
@@ -1796,6 +1802,14 @@ impl ArgentoApp {
                     local_ui::section(ui, &mut self.settings, &mut self.local, self.doc.is_some());
                 out.edit |= lo.edit;
                 import_mask = lo.import_mask;
+                if let Some(m) = lo.ai_want {
+                    self.ai.want(m);
+                }
+                if lo.ai_cancel {
+                    if let Some(d) = &self.ai.download {
+                        d.cancel();
+                    }
+                }
                 ui.add_space(6.0);
                 if ui
                     .add_enabled(
@@ -2145,7 +2159,91 @@ impl ArgentoApp {
         }
     }
 
+    /// AI masks: take finished results, start the next one, keep the section's status current.
+    fn ai_tick(&mut self) {
+        if let Some((_, r)) = self.ai.poll_download() {
+            match r {
+                Ok(()) => self.toast(tr("ai.downloaded"), false),
+                Err(e) => self.toast(trf("ai.download_failed", &[&e]), true),
+            }
+        }
+        for d in self.ai.poll() {
+            if let Some(e) = d.error() {
+                let msg = trf("ai.failed", &[&e]);
+                self.toast(msg, true);
+                continue;
+            }
+            let id = d.image_id();
+            if self.doc.as_ref().is_some_and(|doc| doc.src.image_id == id) {
+                self.history.patch(|s| crate::ai::apply(s, &d));
+                if crate::ai::apply(&mut self.settings, &d) {
+                    self.request_preview(false);
+                }
+            } else if let Some(p) = self.others.iter_mut().find(|p| p.doc.src.image_id == id) {
+                p.history.patch(|s| crate::ai::apply(s, &d));
+                crate::ai::apply(&mut p.settings, &d);
+            }
+        }
+        if let Some(doc) = &self.doc {
+            let (id, full) = (doc.src.image_id, doc.src.full.clone());
+            if self.ai.fill_cached_depth(&mut self.settings, id) {
+                let ai = &self.ai;
+                self.history.patch(|s| ai.fill_cached_depth(s, id));
+                self.request_preview(false);
+            }
+            self.ai.request(&self.settings, id, &full);
+        }
+        self.local.ai = self.ai.status(&self.settings);
+        if self.local.ai.working || self.local.ai.downloading.is_some() {
+            self.ctx.request_repaint_after(Duration::from_millis(150));
+        }
+    }
+
+    /// "Download an AI model?" and the download progress.
+    fn ai_window(&mut self, ctx: &egui::Context) {
+        let Some(m) = self.ai.ask else { return };
+        let f = m.file();
+        let tool = match m {
+            crate::ai::Model::Segment => tr("ai.tool_segment"),
+            crate::ai::Model::Depth => tr("ai.tool_depth"),
+        };
+        let text = trf(
+            "ai.ask_text",
+            &[
+                &tool,
+                &f.file,
+                &format!("{:.0}", f.size as f64 / 1e6),
+                &f.license,
+                &self.ai.dir().display(),
+            ],
+        );
+        let mut answer = None;
+        egui::Window::new(tr("ai.ask_title"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ctx, |ui| {
+                ui.set_max_width(420.0);
+                ui.label(text);
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui.button(tr("ai.ask_yes")).clicked() {
+                        answer = Some(true);
+                    }
+                    if ui.button(tr("ai.ask_no")).clicked() {
+                        answer = Some(false);
+                    }
+                });
+            });
+        match answer {
+            Some(true) => self.ai.start_download(m),
+            Some(false) => self.ai.decline(m),
+            None => {}
+        }
+    }
+
     fn windows(&mut self, ctx: &egui::Context) {
+        self.ai_window(ctx);
         if let Some(img) = &self.later_prompt {
             let mut answer = None;
             egui::Window::new(tr("later.title"))
@@ -2244,6 +2342,7 @@ impl ArgentoApp {
 impl eframe::App for ArgentoApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_messages();
+        self.ai_tick();
         self.shortcuts(ctx);
         let dragging = ctx.input(|i| i.pointer.any_down());
         self.schedule(dragging);

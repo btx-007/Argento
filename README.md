@@ -10,7 +10,8 @@ current image, then **Apply** to get the result back as a new layer.
 
 > **Status:** phases 0–10 of [`BUILD_PLAN.md`](BUILD_PLAN.md) are done: engine, editor, PhotoCraft link,
 > PhotoCraft filter plug-in and installers. Tested on Windows 11 with PhotoCraft 0.24.6; the macOS and Linux
-> packages are built automatically but have not been tried yet. AI masks and a GPU pipeline are planned for later.
+> packages are built automatically but have not been tried yet. Phase 11 (in progress): AI masks (Object / Area
+> Selection, Depth Mask) are in; a GPU pipeline may follow.
 
 ## Features
 
@@ -97,6 +98,7 @@ on a 12-core PC.
 | `crates/argento-cli` | Command-line renderer. |
 | `crates/argento-photocraft` | PhotoCraft control-channel client (with tests against a mock server). |
 | `crates/argento-launch` | The linked launcher. |
+| `crates/argento-ai` | AI masks (MobileSAM, Depth Anything V2 Small) run with `candle` on the CPU; model download with checksum. |
 | `plugins/argento-filter` | The PhotoCraft filter plug-in (WebAssembly, no imports). |
 | `assets/i18n` | Translations. |
 | `docs/` | User guide, findings, design decisions and tuning notes. |

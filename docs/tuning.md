@@ -303,3 +303,31 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
   Ctrl+Alt+A → image in Argento; look 002, Ctrl+S (Apply) → layer "Argento B&W" above Background; one undo
   removed it. First CI run failed: WiX `ARPNOMODIFY` already set by WixUI_Minimal, winit without x11/wayland on
   Linux (eframe default features off), cargo-bundle has no `osx_minimum_system_version`.
+## Phase 11 — AI masks (2026-12-11)
+
+- **User decisions:** AI masks first; GPU pipeline only if the editor feels slow. Models are **downloaded on first use**
+  (after a dialog), not shipped: installer stays ~8 MB.
+- **Engine:** `candle` (pure Rust, CPU) instead of ONNX Runtime (BUILD_PLAN §11 suggested `ort`). Reason: `ort` needs
+  the native ONNX Runtime library per platform (extra DLL/dylib to ship or download, more CI work); candle has both
+  models built in and compiles the same everywhere.
+- **Models (pinned revision + SHA-256, `argento_ai::models`):**
+  MobileSAM `mobile_sam-tiny-vitt.safetensors` (40.6 MB, Apache-2.0) for Object and Area Selection;
+  Depth Anything V2 Small `depth_anything_v2_vits.safetensors` (99.2 MB, Apache-2.0). Stored in
+  `%APPDATA%\argento\Argento\data\models`.
+- **Object vs Area:** same model and clicks. With one click SAM returns three candidates (part / object /
+  surroundings): Object keeps the most confident, Area the largest. More clicks: one mask from all of them;
+  Alt-click = "not this" point. (The manual PDF could not be read as text; this behaviour is our own design.)
+- **Alt:** on the first click it makes a neutral (protecting) adjustment, as for every tool (§7.1); on later clicks
+  it removes a part. Depth Mask: Alt is not used.
+- **Storage:** masks and the depth map are stored in the settings as 8-bit images, long edge 1024
+  (`AI_MASK_LONG_EDGE`), like imported masks, so the engine, Save-and-edit-later and the CLI never run a model.
+  An AI selection keeps its clicks (`prompts`) and the clicks its mask was made from (`made_from`); the app
+  recomputes while they differ, and writes results into every History step with the same clicks.
+- **Depth:** model output normalised per image to 0 (far) .. 1 (near); trapezoid like the luminosity mask, default
+  `[0.45, 0.65, 1, 1]` (near half), click = centre ±0.1/±0.2. DINOv2 in candle wants a classifier head the depth
+  file lacks; a zero head is added at load (never used).
+- **Speed (this PC, CPU):** depth 1.6 s, image encoding 2.6 s once per photo, each click ≈0.2 s; dog photo
+  end to end (object + depth) 4.0 s. Feather: σ = Fe · 5 % of the short side, as for polygons.
+- **Not done yet:** a manual click-through in the real window (mouse input didn't reach the test window this
+  session; the clicks are covered by the headless UI test `ai_tool_clicks_start_and_refine_a_selection` and the
+  pipeline by `end_to_end_on_a_photo`, ignored by default as it needs the models).

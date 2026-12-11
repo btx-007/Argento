@@ -95,6 +95,16 @@ impl History {
     }
 
     /// Shows step `i` (clicking it in the History list).
+    /// Changes every step in place with `f` (which returns whether it changed anything). Used when a
+    /// result computed in the background (an AI mask) belongs to the steps that asked for it.
+    pub fn patch(&mut self, mut f: impl FnMut(&mut Settings) -> bool) -> bool {
+        let mut any = false;
+        for st in &mut self.steps {
+            any |= f(&mut st.settings);
+        }
+        any
+    }
+
     pub fn select(&mut self, i: usize) -> Option<Settings> {
         (i < self.steps.len()).then(|| {
             self.pos = i;

@@ -4,6 +4,7 @@
 //!   --linked   started by argento-launch: PhotoCraft is linked, Apply sends results back.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod ai;
 mod app;
 mod history;
 mod i18n;
