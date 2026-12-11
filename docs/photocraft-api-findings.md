@@ -137,5 +137,9 @@ Found in the `photocraft-cli.exe` binary and confirmed with small probe plug-ins
 - **Limits:** an instruction budget per call and ~60 s for the whole run; errors read "plug-in exceeded its
   instruction budget", "plug-in exceeded its time budget", "plug-in trapped".
 - `plugin.reload {path}` loads plug-ins from a folder for that headless run only; the user's
-  `%APPDATA%\Photocraft\config.toml` was unchanged afterwards. `plugin.install {path | data, replace}` exists and
-  is expected to persist (not run without the user's OK).
+  `%APPDATA%\Photocraft\config.toml` was unchanged afterwards. `plugin.install {path | data, replace}` (also the GUI's
+  Filter › Plug-ins › Install Plug-in…) loads the plug-in **for the running session only** on 0.24.6: after a restart
+  it is gone, and nothing is written to `config.toml` or elsewhere (checked 2026-12-11). The plug-in then appears as
+  Filter › Plug-ins › Argento B&W… with the generated dialog. A permanent install needs Preferences › Plug-ins ›
+  Additional Plug-ins Folder (`[plugIns] additionalPluginsFolder` + `useAdditionalPluginsFolder = true`), which holds
+  one folder only.
