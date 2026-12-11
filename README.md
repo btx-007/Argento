@@ -8,9 +8,9 @@ controls, toning, grain, borders and local adjustments (control points, lines, p
 It runs on its own as a desktop app, or next to PhotoCraft: press **Ctrl+Alt+A** in PhotoCraft to edit the
 current image, then **Apply** to get the result back as a new layer.
 
-> **Status:** work in progress. The editor, the engine, the PhotoCraft link and the PhotoCraft filter plug-in
-> are done (phases 0–9 of [`BUILD_PLAN.md`](BUILD_PLAN.md)). Still to come: installers (phase 10). Tested on
-> Windows 11 with PhotoCraft 0.24.6.
+> **Status:** phases 0–10 of [`BUILD_PLAN.md`](BUILD_PLAN.md) are done: engine, editor, PhotoCraft link,
+> PhotoCraft filter plug-in and installers. Tested on Windows 11 with PhotoCraft 0.24.6; the macOS and Linux
+> packages are built automatically but have not been tried yet. AI masks and a GPU pipeline are planned for later.
 
 ## Features
 

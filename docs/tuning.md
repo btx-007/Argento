@@ -296,4 +296,10 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
 - **macOS / Linux** packages are built only on GitHub's runners (user's choice); nobody has run them.
   macOS: unsigned `Argento.app` (Gatekeeper will warn). Linux: tar.gz with `install.sh` into `~/.local`.
 - **User guide:** `docs/user-guide.src.html` + `docs/guide-img/` → one self-contained `docs/user-guide.html`
-  (pictures as data URIs), because the installers ship that single file next to the program.
+  (pictures as data URIs), because the installers ship that single file next to the program.- **Acceptance (2026-12-11, this PC, not a fresh machine — none available):** the MSI from the Package workflow
+  (run 48872666864, 7.5 MB) installed per user without a prompt (`msiexec /i … /qb`). Files, the three
+  Start-menu shortcuts and the plug-in were in place. "PhotoCraft (Argento linked)" started PhotoCraft with
+  `--new-instance --control …` and the installed `argento.exe --linked`. In PhotoCraft: open keyboard_500px.jpg,
+  Ctrl+Alt+A → image in Argento; look 002, Ctrl+S (Apply) → layer "Argento B&W" above Background; one undo
+  removed it. First CI run failed: WiX `ARPNOMODIFY` already set by WixUI_Minimal, winit without x11/wayland on
+  Linux (eframe default features off), cargo-bundle has no `osx_minimum_system_version`.
