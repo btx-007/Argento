@@ -211,6 +211,8 @@ name = "argento-photocraft"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "argento-core",
+ "argento-io",
  "directories",
  "hex",
  "serde",

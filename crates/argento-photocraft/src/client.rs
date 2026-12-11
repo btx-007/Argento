@@ -212,6 +212,7 @@ pub fn send_back(cfg: &LinkConfig, file: &Path, from: &FetchedImage) -> Result<(
     //    canvas centre in window coordinates.
     c.call("ui.focus", json!({}))?;
     let (x, y, ppp) = wait_for_canvas(&mut c, Duration::from_secs(5))?;
+    crate::cursor::raise_photocraft(&from.doc_name);
 
     // 3. With the real pointer on the canvas (see `cursor`), hover, then drop. The pointer goes back
     //    when `_pointer` is dropped at the end of this function.

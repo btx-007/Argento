@@ -48,6 +48,10 @@ pub fn start_linked(cfg: &mut LinkConfig) -> Result<Started> {
             .arg(&cfg.exchange_dir)
             .arg("--automation-write-root")
             .arg(&cfg.exchange_dir)
+            // PhotoCraft outlives us: it must not hold our console or output pipes open.
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
             .spawn()
             .with_context(|| format!("cannot start {}", exe.display()))?;
         let start = Instant::now();

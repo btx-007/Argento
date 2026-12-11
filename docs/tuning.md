@@ -230,3 +230,15 @@ is where that gets addressed.
   get the same explanation. CMYK JPEGs are converted to RGB by the decoder and do open.
 - **Not done:** EXIF inside TIFF (encoder limitation, see io docs); tagging sRGB when a file has no ICC profile;
   file associations (installer, Phase 10).
+## Phase 8 — PhotoCraft link
+
+- **Tray ("Keep running in the notification area"):** Windows only. Closing the window hides it (Win32 `SW_HIDE`);
+  the icon's menu has Show, Edit current PhotoCraft image (Ctrl+Alt+A), Quit; a left click shows the window. A hidden
+  window gets no paint events, so the hotkey, the tray menu and a second launch call `tray::reveal()` before they
+  send their message. With the tray on, Apply/Cancel in linked mode hide the window instead of minimising it.
+  Turning the option on or off takes effect when Preferences are saved (no restart).
+- **Window icon:** the same mark as the tray icon (half light, half dark disc), drawn in code (`tray::icon_rgba`).
+- **Mock PhotoCraft tests** (`crates/argento-photocraft/tests/mock_photocraft.rs`) model the 0.24.5/0.24.6 behaviour,
+  including the failure where a drop opens a tab. They run in CI (`.github/workflows/ci.yml`, Windows).
+- **Real-PhotoCraft check:** `examples/link_check.rs` (not part of CI); results in `docs/photocraft-api-findings.md`.
+- Settings carry over from one fetched image to the next (as for files); Cancel does not reset them.

@@ -82,3 +82,35 @@ Not yet verified: 16-bit documents (couldn't switch a test doc to 16-bit via aut
 
 ## Clipboard fallback
 Not needed for the main flow. Kept as a manual fallback in the GUI ("Paste from clipboard" / Apply copies to clipboard).
+
+## Phase 8 re-check on 0.24.6 (2026-12-11)
+
+PhotoCraft had updated itself to **0.24.6**. `cargo run --release -p argento-photocraft --example link_check` against a
+linked `--new-instance` copy, with 6000×4000 test images:
+
+| | 8-bit | 16-bit |
+|---|---|---|
+| fetch (export + load + 1600 px proxy) | 0.76 s | 0.99 s |
+| apply (write not included; focus, drop, wait) | 2.4 s | 3.0 s |
+| layers after apply | "Argento B&W" above "Background" | same |
+| history | +1 ("Place Embedded") | +1 |
+| one `history.undo` | layer gone | layer gone |
+| document depth after apply | 8 | 16 |
+
+So **16-bit documents work**: `document.inspect.depth` = 16, `app.save` writes a 16-bit TIFF, and a 16-bit result is placed.
+
+New findings:
+- **Screen scaling:** at 200 % a program that is not DPI-aware gets halved coordinates from `ClientToScreen` /
+  `SetCursorPos`, so the pointer landed beside the canvas and every drop opened a tab. `cursor.rs` now switches the
+  thread to per-monitor DPI awareness for those calls (Argento itself was already DPI-aware).
+- **Foreground:** `ui.focus` cannot always raise PhotoCraft (Windows refuses when the caller is a background program).
+  `cursor::raise_photocraft(doc_name)` finds the window titled `<document> — PhotoCraft` (this also picks the
+  linked copy when the user's own PhotoCraft is open) and brings it to the front.
+- **Child process output:** PhotoCraft started with inherited stdout kept the caller's output pipe open; the launcher
+  now gives it null stdio.
+- `app.version` does not exist (not used).
+- After the drop PhotoCraft is in its place/transform mode ("Done"/"Cancel" bar), as in 0.24.5.
+
+Full app run (launcher → linked PhotoCraft + `argento --linked`): Ctrl+Alt+A brought a 6230×4153 photo into Argento
+in under 4 s (screenshot wait); Apply placed "Argento B&W" at full size, position 0,0; Cancel changed nothing.
+With "Keep running in the notification area" on, closing hid the window and Ctrl+Alt+A brought it back.
