@@ -22,7 +22,6 @@
     <Icon Id="ArgentoIcon" SourceFile="$(var.RepoDir)\packaging\icons\argento.ico" />
     <Property Id="ARPPRODUCTICON" Value="ArgentoIcon" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/btx-007/Argento" />
-    <Property Id="ARPNOMODIFY" Value="1" />
 
     <UIRef Id="WixUI_Minimal" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoDir)\packaging\windows\License.rtf" />

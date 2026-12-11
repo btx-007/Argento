@@ -17,7 +17,6 @@ icon = ["../../packaging/icons/argento-128.png", "../../packaging/icons/argento-
 category = "public.app-category.photography"
 short_description = "Black-and-white photo editor"
 copyright = "Apache-2.0"
-osx_minimum_system_version = "11.0"
 
 [dependencies]
 argento-core = { workspace = true }
@@ -40,6 +39,10 @@ raw-window-handle = "0.6"
 [dev-dependencies]
 # Writes the PNG icons in packaging/icons (test packaging_icons_are_current).
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+# Linux: winit needs a display backend; eframe's default features (off above) would bring them.
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["x11", "wayland"] }
 
 [target.'cfg(windows)'.dependencies]
 tray-icon = "0.21"
