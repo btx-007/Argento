@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!-- Source of docs/user-guide.html. Edit this file, then run scripts/make-user-guide.ps1, which embeds the
+     pictures from docs/guide-img so the guide is a single file (Help > User guide opens it). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argento — User Guide</title>
+<style>
+  :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fafafa; --muted: #5f6368; --rule: #d9d9de; --accent: #0b6aa2; --key: #eceff3; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e8e8ea; --bg: #1b1c1f; --muted: #a0a3a8; --rule: #34363b; --accent: #5fb0e4; --key: #2c2f35; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 4px; }
+  h2 { font-size: 1.35rem; margin: 40px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 1.05rem; margin: 24px 0 4px; }
+  p.lead { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); }
+  figure { margin: 16px 0 24px; }
+  figure img { max-width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 6px; display: block; }
+  figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+  kbd { background: var(--key); border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; font: 0.88rem/1.6 Consolas, "SF Mono", monospace; }
+  code { font: 0.9rem Consolas, "SF Mono", monospace; background: var(--key); padding: 1px 4px; border-radius: 3px; word-break: break-all; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; }
+  td, th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  nav ol { columns: 2; padding-left: 20px; }
+  .note { border-left: 3px solid var(--accent); padding: 4px 12px; margin: 12px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Argento</h1>
+<p class="lead">A black-and-white photo editor with a live preview and a link to PhotoCraft. This guide covers the essentials.</p>
+
+<nav>
+<ol>
+  <li><a href="#start">Getting started</a></li>
+  <li><a href="#editor">The editor window</a></li>
+  <li><a href="#looks">Looks and presets</a></li>
+  <li><a href="#adjust">Adjusting the image</a></li>
+  <li><a href="#local">Local adjustments</a></li>
+  <li><a href="#compare">Comparing, history and snapshots</a></li>
+  <li><a href="#files">Saving and exporting</a></li>
+  <li><a href="#photocraft">Editing PhotoCraft images</a></li>
+  <li><a href="#plugin">The PhotoCraft filter plug-in</a></li>
+  <li><a href="#keys">Keyboard shortcuts</a></li>
+  <li><a href="#help">Troubleshooting</a></li>
+  <li><a href="#remove">Removing Argento</a></li>
+</ol>
+</nav>
+
+<h2 id="start">1. Getting started</h2>
+<p>The installer adds three entries to the Start menu:</p>
+<ul>
+  <li><b>Argento</b> — the editor on its own. Open a photo with <b>File › Open…</b>, drag it onto the window, or right-click a JPEG, PNG or TIFF file in Explorer and choose <b>Open with › Argento</b>.</li>
+  <li><b>PhotoCraft (Argento linked)</b> — starts PhotoCraft together with Argento so you can send images back and forth (<a href="#photocraft">section 8</a>).</li>
+  <li><b>Argento User Guide</b> — this page.</li>
+</ul>
+<p>Argento never becomes the default program for your photos; double-clicking a photo still opens whatever opened it before.</p>
+
+<h2 id="editor">2. The editor window</h2>
+<figure>
+  <img src="guide-img/editor.jpg" alt="The Argento editor: presets on the left, the image in the middle, adjustments on the right">
+  <figcaption>Presets on the left, the image in the middle (here in Split view: colour original left, black-and-white result right), the loupe, histogram and adjustments on the right.</figcaption>
+</figure>
+<ul>
+  <li><b>Left panel</b> — the built-in looks, your own presets, History and Snapshots. Press <kbd>L</kbd> to hide or show it.</li>
+  <li><b>Middle</b> — the image. Scroll to zoom, drag to move, or use <b>Fit</b>, <b>Fill</b> and <b>1:1</b> in the toolbar.</li>
+  <li><b>Right panel</b> — loupe and histogram, then one section per tool (film type, colour filter, brightness and contrast, toning, vignette and more). Press <kbd>R</kbd> to hide or show it, <kbd>Tab</kbd> for both panels.</li>
+  <li><b>Bottom bar</b> — <b>Save</b>, <b>Cancel</b> and <b>Save and edit later</b>.</li>
+</ul>
+
+<h2 id="looks">3. Looks and presets</h2>
+<p>A look sets every tool at once. Hover over a look to preview it on the image, click it to apply it. The 64 built-in looks range from <i>000 Neutral</i> (a plain conversion) through high-contrast, low-key and high-key looks to toned prints and film processes.</p>
+<p>Everything a look sets can be changed afterwards. To keep your own version, use <b>Save Preset</b> at the top of the right panel: it lands in your own category and can be exported and imported as a file.</p>
+<figure>
+  <img src="guide-img/filters.jpg" alt="Filter thumbnails for toning in the left panel">
+  <figcaption>The <b>Filters</b> list in the left panel shows thumbnails for single tools, here the toning choices.</figcaption>
+</figure>
+
+<h2 id="adjust">4. Adjusting the image</h2>
+<p>Each section in the right panel can be switched on and off with its switch, reset with its round arrow, or removed. A few tips:</p>
+<ul>
+  <li><b>Film Types</b> — how each colour turns into grey (red sky dark or light, green leaves bright or dull), plus the film's tone curve and grain.</li>
+  <li><b>Color Filter</b> — like a coloured glass filter on a black-and-white camera: red darkens blue skies, green lightens foliage.</li>
+  <li><b>Basic Adjustments</b> — brightness, contrast, structure (local detail) and protection for shadows and highlights.</li>
+  <li><b>Toning, Vignette, Burn Edges, Borders</b> — the finishing touches.</li>
+</ul>
+<p>Double-click a slider to reset it. With the pointer over a slider, <kbd>&uarr;</kbd> and <kbd>&darr;</kbd> move it one step (<kbd>Shift</kbd>: ten steps), <kbd>Page Up</kbd> and <kbd>Page Down</kbd> jump to the end.</p>
+
+<h2 id="local">5. Local adjustments</h2>
+<p>To change only part of the picture, open <b>Local Adjustments</b> and pick a tool: <b>Control Point</b>, <b>Control Line</b> or <b>Control Polygon</b>. They follow the colour and brightness of what they are placed on, so a point on a sky changes the sky and not the tree in front of it. <b>Luminosity Mask</b> and <b>Color Mask</b> select by tone or colour across the whole image.</p>
+<ul>
+  <li>Click in the image to place a point; keep clicking to place more. <kbd>Alt</kbd>+click places a neutral point that protects an area. <kbd>Esc</kbd> stops placing.</li>
+  <li>Each adjustment has its own sliders (brightness, contrast, structure and more) and an opacity.</li>
+  <li><kbd>M</kbd> switches how the selected area is shown; <kbd>Delete</kbd> removes the selected adjustment; <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> copy and paste it.</li>
+  <li><b>Selective Colorization</b> brings the original colour back where you place it.</li>
+</ul>
+
+<h2 id="compare">6. Comparing, history and snapshots</h2>
+<ul>
+  <li><b>Single</b>, <b>Split</b> and <b>Side by side</b> in the toolbar choose the view. Hold <b>Compare</b> (or <kbd>P</kbd>) to see the original for a moment.</li>
+  <li><b>Reference</b> chooses what the "before" side shows: the original, or an earlier step from History.</li>
+  <li>Every change is recorded in <b>History</b>. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes.</li>
+  <li><b>Snapshot</b> (<kbd>S</kbd>) keeps the current settings under a name so you can try something else and come back.</li>
+</ul>
+
+<h2 id="files">7. Saving and exporting</h2>
+<ul>
+  <li><b>Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes the result over the file, in the same format. <b>Save as…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) asks for a new name.</li>
+  <li><b>Save and edit later</b> saves a TIFF that also keeps the original and all settings. Opening it again in Argento lets you continue where you left off; other programs just see the black-and-white image.</li>
+  <li><b>Quick Export</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>) writes a copy next to the original with <code>_ARG</code> added to the name.</li>
+  <li>Several images can be open at once; the strip at the bottom switches between them, and <b>Save all</b> saves them all.</li>
+</ul>
+
+<h2 id="photocraft">8. Editing PhotoCraft images</h2>
+<ol>
+  <li>Start PhotoCraft with the <b>PhotoCraft (Argento linked)</b> shortcut. It opens PhotoCraft with its control link switched on, plus Argento.</li>
+  <li>In PhotoCraft, open a photo and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>. The image appears in Argento.</li>
+  <li>Adjust it, then press <b>Apply</b>. A new layer <i>Argento B&amp;W</i> appears in PhotoCraft above the active layer. One undo in PhotoCraft removes it again. <b>Cancel</b> in Argento changes nothing.</li>
+</ol>
+<p class="note">The link only works with a PhotoCraft started from that shortcut (or from <b>PhotoCraft › Start PhotoCraft linked</b> in Argento). A PhotoCraft started the usual way does not answer <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>.</p>
+<p>With <b>Keep running in the notification area</b> (<b>File › Preferences… › PhotoCraft link</b>), closing Argento only hides it next to the clock, so the shortcut answers at once.</p>
+
+<h2 id="plugin">9. The PhotoCraft filter plug-in</h2>
+<p>Argento also comes as a filter inside PhotoCraft, <b>Filter › Plug-ins › Argento B&amp;W…</b>, for quick results without leaving PhotoCraft. Pick a look, then adjust strength, colour filter, brightness, contrast, structure, grain, toning and vignette.</p>
+<figure>
+  <img src="guide-img/photocraft-filter.jpg" alt="The Argento B&amp;W dialog in PhotoCraft" style="max-width:420px">
+  <figcaption>The plug-in's dialog in PhotoCraft.</figcaption>
+</figure>
+<p><b>To make PhotoCraft load it</b> (once): in PhotoCraft open <b>Preferences</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) › <b>Plug-ins</b>, tick <b>Use additional plugins folder</b> and enter</p>
+<p><code>%LOCALAPPDATA%\Programs\Argento\plugins</code></p>
+<p>(on most PCs <code>C:\Users\<i>your name</i>\AppData\Local\Programs\Argento\plugins</code>), press OK and restart PhotoCraft. <b>Filter › Plug-ins › Install Plug-in…</b> also works, but PhotoCraft forgets plug-ins installed that way when it restarts.</p>
+<p>The plug-in is a lighter version of the editor: no haze removal, dynamic brightness or local adjustments, and on very large images the widest soft-contrast blurs are a little smaller. PhotoCraft stops a filter after 60 seconds; the slowest looks take about 30 seconds on a 26-megapixel photo.</p>
+
+<h2 id="keys">10. Keyboard shortcuts</h2>
+<table>
+  <tr><th>Keys</th><th>Action</th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Save (Apply when linked to PhotoCraft) / Save as</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Quick Export</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Undo / Redo</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>0</kbd> / <kbd>Ctrl</kbd>+<kbd>1</kbd></td><td>Fit / 100 %</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>−</kbd></td><td>Zoom in / out</td></tr>
+  <tr><td><kbd>Space</kbd> + drag</td><td>Move the image</td></tr>
+  <tr><td><kbd>P</kbd> (hold)</td><td>Show the original</td></tr>
+  <tr><td><kbd>S</kbd></td><td>Take a snapshot</td></tr>
+  <tr><td><kbd>L</kbd> / <kbd>R</kbd> / <kbd>Tab</kbd></td><td>Left panel / right panel / both</td></tr>
+  <tr><td><kbd>M</kbd></td><td>Switch the mask display of local adjustments</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd></td><td>Edit the current PhotoCraft image (from PhotoCraft)</td></tr>
+</table>
+
+<h2 id="help">11. Troubleshooting</h2>
+<h3><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd> does nothing</h3>
+<p>PhotoCraft was probably started without the link. Close it and start it with <b>PhotoCraft (Argento linked)</b>. If PhotoCraft is installed somewhere unusual, set the location of <code>photocraft.exe</code> in <b>File › Preferences… › PhotoCraft link</b>.</p>
+<h3>The plug-in reports "exceeded its time budget"</h3>
+<p>The image is too large for PhotoCraft's 60-second limit with that look. Use the full editor (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>), which has no limit, or choose a look without grain.</p>
+<h3>Where are my settings?</h3>
+<p>Preferences, your presets and Last Edits are stored in <code>%APPDATA%\argento\Argento</code>. Removing Argento leaves them in place.</p>
+
+<h2 id="remove">12. Removing Argento</h2>
+<p>Open Windows <b>Settings › Apps › Installed apps</b>, find <b>Argento</b> and choose <b>Uninstall</b>. This removes the programs, the shortcuts and the <b>Open with</b> entry. If you pointed PhotoCraft's additional plug-ins folder at Argento, untick it in PhotoCraft's Preferences.</p>
+
+<p style="margin-top:48px;color:var(--muted);font-size:0.9rem">Argento is free software under the Apache License 2.0. It is an independent project, not affiliated with any maker of photo-editing software.</p>
+</main>
+</body>
+</html>

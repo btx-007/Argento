@@ -281,3 +281,19 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
   the ABI exports, reads the manifest from the module, renders 1300×600 in PhotoCraft-sized tiles in wasmi and
   compares with `lite::render_tile` on the whole image (looks 027, 018, 014: max difference 0/255), checks the
   instruction budget and a 6,000 per pixel speed guard. `profile_cost` (ignored) prints the cost of every look.
+## Phase 10 — Packaging (2026-12-11)
+
+- **Windows MSI, per user** (user's choice): `%LOCALAPPDATA%\Programs\Argento`, no administrator prompt. Start
+  menu: Argento, PhotoCraft (Argento linked), Argento User Guide. Built with **WiX 3 directly** (candle/light in
+  `scripts/package-windows.ps1`) instead of `cargo-wix`: cargo-wix only wraps the same two tools, and the
+  per-user layout, the extra files and the custom "Open with" keys need a hand-written `.wxs` anyway.
+- **File types: "Open with" only** (user's choice): ProgID `Argento.Image` listed under `OpenWithProgids` of
+  .jpg/.jpeg/.png/.tif/.tiff, plus `Applications\argento.exe\SupportedTypes`. The types' defaults are never touched.
+- **PhotoCraft plug-in:** installed to `<install dir>\plugins`. The installer does not change PhotoCraft's settings;
+  the user guide explains the Additional Plug-ins Folder (PhotoCraft's own Install Plug-in lasts one session).
+- **Icons** are generated from the tray icon drawing (`tray::icon_rgba`) by the test
+  `packaging_icons_are_current` (`ARGENTO_WRITE_ICONS=1` rewrites `packaging/icons`).
+- **macOS / Linux** packages are built only on GitHub's runners (user's choice); nobody has run them.
+  macOS: unsigned `Argento.app` (Gatekeeper will warn). Linux: tar.gz with `install.sh` into `~/.local`.
+- **User guide:** `docs/user-guide.src.html` + `docs/guide-img/` → one self-contained `docs/user-guide.html`
+  (pictures as data URIs), because the installers ship that single file next to the program.

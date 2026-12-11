@@ -42,6 +42,18 @@ This builds three programs in `target/release/`:
 | `argento-launch` | Starts PhotoCraft with its control channel switched on, plus Argento in linked mode. |
 | `argento-cli` | Renders images from the command line with a preset or a settings file; `argento-cli lite` renders exactly what the filter plug-in would. |
 
+### Installers
+
+| System | Command | Result |
+|---|---|---|
+| Windows | `scripts/package-windows.ps1` (needs WiX Toolset 3) | `dist/Argento-<version>-x64.msi`, installs for the current user |
+| macOS | `scripts/package-macos.sh` (needs `cargo-bundle`) | `dist/Argento-<version>-macos.zip` with an unsigned `Argento.app` |
+| Linux | `scripts/package-linux.sh` | `dist/argento-<version>-linux-x64.tar.gz` with `install.sh` |
+
+GitHub Actions (`.github/workflows/package.yml`) builds all three on every push to `main`. The user guide
+(`docs/user-guide.html`, also under Help › User guide) is built from `docs/user-guide.src.html` by
+`scripts/make-user-guide.ps1`.
+
 Checks (formatting, lint, tests, and the engine's `no_std` WebAssembly build):
 
 ```
@@ -87,7 +99,8 @@ on a 12-core PC.
 | `crates/argento-launch` | The linked launcher. |
 | `plugins/argento-filter` | The PhotoCraft filter plug-in (WebAssembly, no imports). |
 | `assets/i18n` | Translations. |
-| `docs/` | Findings, design decisions and tuning notes. |
+| `docs/` | User guide, findings, design decisions and tuning notes. |
+| `packaging/` | Installer definitions (WiX), icons, Linux desktop files. |
 | `samples/` | Before/after renders from each phase. |
 
 ## License

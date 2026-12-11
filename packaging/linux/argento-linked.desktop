@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PhotoCraft (Argento linked)
+Comment=Starts PhotoCraft linked to Argento; Ctrl+Alt+A edits the current image
+Exec=argento-launch
+Icon=argento
+Terminal=false
+Categories=Graphics;Photography;

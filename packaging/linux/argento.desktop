@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Argento
+GenericName=Black-and-white photo editor
+Comment=Turn colour photos into black-and-white images
+Exec=argento %F
+Icon=argento
+Terminal=false
+Categories=Graphics;Photography;
+MimeType=image/jpeg;image/png;image/tiff;

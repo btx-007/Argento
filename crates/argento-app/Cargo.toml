@@ -9,6 +9,16 @@ license.workspace = true
 name = "argento"
 path = "src/main.rs"
 
+# macOS app bundle (scripts/package-macos.sh, cargo-bundle).
+[package.metadata.bundle]
+name = "Argento"
+identifier = "org.argento.app"
+icon = ["../../packaging/icons/argento-128.png", "../../packaging/icons/argento-256.png", "../../packaging/icons/argento-512.png"]
+category = "public.app-category.photography"
+short_description = "Black-and-white photo editor"
+copyright = "Apache-2.0"
+osx_minimum_system_version = "11.0"
+
 [dependencies]
 argento-core = { workspace = true }
 argento-io = { workspace = true }
@@ -26,6 +36,10 @@ serde = { version = "1", features = ["derive"] }
 directories = "6"
 kamadak-exif = "0.6"
 raw-window-handle = "0.6"
+
+[dev-dependencies]
+# Writes the PNG icons in packaging/icons (test packaging_icons_are_current).
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [target.'cfg(windows)'.dependencies]
 tray-icon = "0.21"
