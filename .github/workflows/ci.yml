@@ -10,7 +10,14 @@ jobs:
   check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch SHA-256 repositories ("couldn't find remote ref"), so fetch by hand.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch -q --depth=1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
       - name: Rust toolchain
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt,clippy
