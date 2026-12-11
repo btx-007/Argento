@@ -1,0 +1,84 @@
+# PhotoCraft control-channel findings (Phase 0 probe)
+
+Probed on 2026-12-10 on the user's Windows 11 machine.
+
+- Installed at `C:\Program Files\ArtCraft\PhotoCraft\photocraft.exe` (note the **ArtCraft** folder; not in BUILD_PLAN §11.3's list).
+- Version at start of the probe: **0.24.4**. PhotoCraft **auto-updated itself to 0.24.5 during the probe** and closed the running
+  probe instance to do so. All results below are from **0.24.5**. (BUILD_PLAN/CLAUDE.md say 0.24.3.)
+- `photocraft-cli.exe` lives next to it. `photocraft-cli commands [--json] [ID]` prints every engine command with its parameters
+  (no window needed). `photocraft-cli serve` is a separate headless server with `doc.*` methods; it is **not** the GUI's channel.
+
+## Launching
+
+```
+photocraft.exe --new-instance --control <PORT> --control-token-file <FILE>
+               --automation-read-root <DIR> --automation-write-root <DIR>
+```
+- `--new-instance` is needed when a normal PhotoCraft is already running (otherwise the files/flags go to that instance).
+- The token file is **created by PhotoCraft** when missing (64 hex digits). The port listens within ~2–8 s.
+- Env equivalents exist: `PHOTOCRAFT_CONTROL_PORT`, `PHOTOCRAFT_CONTROL_TOKEN(_FILE)`, `PHOTOCRAFT_AUTOMATION_READ_ROOT/WRITE_ROOT`.
+- Not yet tested: what happens when the port is busy (plan says exit code 2).
+
+## Protocol
+
+JSON lines on `127.0.0.1:<PORT>`. Request `{"id", "method", "params"}`; reply `{"id","ok":true,"result":…}` or `{"id","ok":false,"error":"text"}`.
+
+### Authentication — confirmed
+- First message: `{"method":"auth","params":{"token":"<64 hex>"}}` → `{"ok":true,"result":{"authenticated":true}}`.
+- Anything before auth → `"authentication required"`. Wrong token → `"authentication required"`. Second auth → `"already authenticated"`.
+- `auth.challenge` exists in the binary but, sent as the first message, it was answered with `"authentication required"`; plain `auth` is what works.
+
+### Methods confirmed on the GUI channel
+| Method | Params | Result / notes |
+|---|---|---|
+| `auth` | `{token}` | see above |
+| `ui.inspect` | `{}` | big UI state; `result.rects["canvas.<n>"] = [x0,y0,x1,y1]` = canvas area in window points; `result.window = {width,height,pixelsPerPoint}` |
+| `engine.execute` | `{command, params?}` | runs an engine command (ids from `photocraft-cli commands`) |
+| `app.open` | `{path}` | opens a file as a new tab → `{name, path, warnings}` |
+| `app.save` | `{path}` | **writes a flattened copy** of the active document to `path` (format from extension) → `{path, warnings}`. Does **not** change the document's own path or dirty flag. Without `path` it refuses unless the doc is a PSD/PSB/.pcraft/OpenRaster. Path must be inside the write root, else `"automation path rejected: … must be inside the automation root"`. Runs as a job; the reply comes after the file is written (8-bit doc → 8-bit TIFF verified). |
+| `ui.drop` | `{paths:[…], x?, y?, coordinates?: "screen"\|"document", hover_only?, …}` | simulates dragging files onto the window (async job; check `jobs.list`). No modifiers allowed. See "Return route". |
+| `jobs.list` | `{}` | jobs with `command`, `state` ("running"/"done"), `result` |
+
+Engine commands confirmed via `engine.execute`: `document.inspect` (size, `depth`, `mode`, `layers`, `activeLayer`, `history`, `canUndo`, `path`),
+`layer.list`, `session.inspect` (open documents, `active` index), `layer.renameLayer {name}`, `history.undo`, `file.close {document, save:"discard"}`.
+
+**Blocked for automation** (`"uses ambient filesystem paths and is disabled; use capability-scoped document methods"`):
+`file.placeEmbedded`, and surprisingly `image.mode.bits16`. Do not use them.
+
+**Do not exist** in 0.24.5: `app.exportLayer`, `app.place`, `app.replaceContents` (PR #4733 names), `methods`, `help`.
+
+## Fetch route — WORKS
+1. `engine.execute {command:"document.inspect"}` → remember `name`, `path`, `width`, `height`, `depth`, `revision`; no document → tell the user.
+2. `app.save {path: "<exchange>/argento_in_<n>.tif"}` → flattened composite of the active document.
+3. Argento opens that TIFF.
+
+## Return route — WORKS (via simulated drag and drop)
+1. Write the result as `"<exchange>/Argento B&W.tif"` (the **file name becomes the layer name**, so no rename step is needed).
+2. Check the target document is still active (`session.inspect` / `document.inspect` name + size match).
+3. `ui.inspect` → canvas rect `rects["canvas.<n>"]`; centre `(cx, cy)`.
+4. `ui.drop {paths:[file], x:cx, y:cy, hover_only:true}` (simulates dragging over the canvas), then
+   `ui.drop {paths:[file], x:cx, y:cy}` (the drop).
+5. Poll `jobs.list` until the `file.placeEmbedded` job is `done`.
+
+Result: a new **Smart Object** layer named "Argento B&W" directly above the active layer, pixel-identical to the file
+(sampled pixels matched exactly), **one** history step ("Place Embedded"); one `history.undo` removes it.
+
+Important: **without the hover step the drop opened the file as a new tab** instead of placing it (5 of 6 tries).
+
+Pilot GUI test (0.24.5, 2026-12-10), extra conditions the route needs:
+- **The real mouse pointer must be over PhotoCraft's canvas** at the moment of the drop. With the pointer over Argento's
+  window, every drop opened a new tab, whatever the hover delay (300 ms, 1.5 s) and even after `ui.move {x,y}`.
+  (The Phase 0 probe passed because the pointer happened to be over PhotoCraft.) The client therefore moves the pointer
+  onto the canvas (Win32 `SetCursorPos`, only while PhotoCraft is the foreground window) for the drop and puts it back.
+- **A minimised PhotoCraft has no canvas** (`ui.inspect` → `rects: {}`, window 157×25). `ui.focus {}` restores
+  and raises the window; then poll `ui.inspect` until the canvas rect appears.
+- Other `ui.*` methods discovered: `ui.focus {}`, `ui.move {x,y,…}`, `ui.pointer {events,tool,button,…}`, `ui.window.open`.
+- With these steps: fetch → Apply placed "Argento B&W" at 3023×4031, position 0,0 (correct scale; PhotoCraft enters its
+  place/transform mode, and the user presses Done or Enter); one Ctrl+Z removed it.
+The client must therefore verify the result (`layer.list` gained a layer named "Argento B&W"); if instead a new document
+appeared, close it (`file.close {save:"discard"}`) and fall back to the clipboard route.
+
+Not yet verified: 16-bit documents (couldn't switch a test doc to 16-bit via automation), very large images (timing), multiple monitors / HiDPI scaling other than 2.0.
+
+## Clipboard fallback
+Not needed for the main flow. Kept as a manual fallback in the GUI ("Paste from clipboard" / Apply copies to clipboard).

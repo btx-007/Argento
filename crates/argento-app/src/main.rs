@@ -1,0 +1,107 @@
+//! Argento desktop editor.
+//!
+//! `argento [--linked] [image…]`
+//!   --linked   started by argento-launch: PhotoCraft is linked, Apply sends results back.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod app;
+mod history;
+mod i18n;
+mod left;
+mod library;
+mod local_ui;
+mod panel;
+mod prefs;
+mod render;
+mod tasks;
+mod view;
+mod widgets;
+
+use std::path::PathBuf;
+
+fn main() -> eframe::Result {
+    let mut linked = false;
+    let mut files: Vec<PathBuf> = Vec::new();
+    for a in std::env::args().skip(1) {
+        match a.as_str() {
+            "--linked" => linked = true,
+            _ => files.push(PathBuf::from(a)),
+        }
+    }
+
+    // Only one Argento: a second start hands its files to the running one, which comes to the front.
+    let (tx, rx) = crossbeam_channel::unbounded();
+    let ctx_slot: std::sync::Arc<std::sync::OnceLock<egui::Context>> = Default::default();
+    let wake = {
+        let slot = ctx_slot.clone();
+        move || {
+            if let Some(c) = slot.get() {
+                c.request_repaint();
+            }
+        }
+    };
+    if !tasks::single_instance(tx.clone(), wake, &files) {
+        return Ok(());
+    }
+
+    let prefs = prefs::Prefs::load();
+    i18n::init(&prefs.language);
+
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title("Argento")
+            .with_inner_size([1400.0, 900.0])
+            .with_min_inner_size([900.0, 600.0])
+            .with_drag_and_drop(true),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Argento",
+        options,
+        Box::new(move |cc| {
+            let _ = ctx_slot.set(cc.egui_ctx.clone());
+            add_symbol_font(&cc.egui_ctx);
+            // ARGENTO_DEBUG_UI=1 (debug builds) outlines the widgets under the pointer.
+            #[cfg(debug_assertions)]
+            if std::env::var_os("ARGENTO_DEBUG_UI").is_some() {
+                cc.egui_ctx.global_style_mut(|s| {
+                    s.debug.show_widget_hits = true;
+                    s.debug.show_interactive_widgets = true;
+                });
+            }
+            Ok(Box::new(app::ArgentoApp::new(
+                cc,
+                prefs,
+                linked,
+                files,
+                (tx, rx),
+            )))
+        }),
+    )
+}
+
+/// The built-in fonts lack some icons (pin, reset arrow, dropdown arrow). Use the system's symbol font
+/// as a fallback when it exists (Windows: Segoe UI Symbol); without it those icons show as boxes.
+fn add_symbol_font(ctx: &egui::Context) {
+    let candidates = [
+        "C:\\Windows\\Fonts\\seguisym.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Apple Symbols.ttf",
+    ];
+    let Some(bytes) = candidates.iter().find_map(|p| std::fs::read(p).ok()) else {
+        return;
+    };
+    let mut fonts = egui::FontDefinitions::default();
+    fonts.font_data.insert(
+        "symbols".into(),
+        std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+    );
+    for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+        fonts
+            .families
+            .entry(family)
+            .or_default()
+            .push("symbols".into());
+    }
+    ctx.set_fonts(fonts);
+}

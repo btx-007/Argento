@@ -1,0 +1,17 @@
+[package]
+name = "argento-cli"
+description = "Headless Argento: apply settings to image files (tests, batch, samples)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "argento-cli"
+path = "src/main.rs"
+
+[dependencies]
+argento-core = { workspace = true }
+argento-io = { workspace = true }
+anyhow = { workspace = true }
+serde_json = { workspace = true }
+clap = { version = "4", features = ["derive"] }

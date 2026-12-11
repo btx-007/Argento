@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/argento-core",
+    "crates/argento-io",
+    "crates/argento-cli",
+    "crates/argento-app",
+    "crates/argento-photocraft",
+    "crates/argento-launch",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+argento-core = { path = "crates/argento-core" }
+argento-io = { path = "crates/argento-io" }
+argento-photocraft = { path = "crates/argento-photocraft" }
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+serde_json = "1"
+anyhow = "1"
+
+[profile.release]
+opt-level = 3
+codegen-units = 4
+
+# Image math is slow in plain debug builds; optimise dependencies and the engine even in dev.
+[profile.dev.package."*"]
+opt-level = 3
+[profile.dev.package.argento-core]
+opt-level = 3
