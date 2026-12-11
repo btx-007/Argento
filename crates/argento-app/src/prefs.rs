@@ -633,7 +633,7 @@ impl PrefsWindow {
                 ui.end_row();
             });
         ui.checkbox(&mut self.draft.keep_in_tray, tr("prefs.keep_in_tray"));
-        ui.weak(tr("prefs.tray_later"));
+        ui.weak(tr("prefs.tray_hint"));
     }
 }
 

@@ -135,6 +135,10 @@ pub struct ArgentoApp {
     busy: Option<String>,
     toasts: Vec<Toast>,
     linked: bool,
+    /// Notification-area icon, while "keep running in the notification area" is on.
+    tray: Option<crate::tray::Tray>,
+    /// Quit was chosen in the tray menu: let the window close for real.
+    quitting: bool,
     _hotkey: Option<global_hotkey::GlobalHotKeyManager>,
     ctx: egui::Context,
 }
@@ -224,9 +228,20 @@ impl ArgentoApp {
             busy: None,
             toasts,
             linked,
+            tray: None,
+            quitting: false,
             _hotkey: hotkey,
             ctx,
         };
+        {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(h) = cc.window_handle() {
+                if let RawWindowHandle::Win32(w) = h.as_raw() {
+                    crate::tray::set_window(w.hwnd.get());
+                }
+            }
+        }
+        app.sync_tray();
         app.open_paths(files);
         app
     }
@@ -240,6 +255,32 @@ impl ArgentoApp {
         self.busy = Some(label.to_string());
         let c = self.ctx.clone();
         tasks::spawn(&self.msg_tx, move || c.request_repaint(), f);
+    }
+
+    /// Adds or removes the tray icon to match the preference.
+    fn sync_tray(&mut self) {
+        match (self.prefs.keep_in_tray, self.tray.is_some()) {
+            (true, false) => {
+                let c = self.ctx.clone();
+                match crate::tray::create(self.msg_tx.clone(), move || c.request_repaint()) {
+                    Ok(t) => self.tray = Some(t),
+                    Err(e) => self.toast(trf("toast.tray_failed", &[&format!("{e:#}")]), true),
+                }
+            }
+            (false, true) => self.tray = None,
+            _ => {}
+        }
+    }
+
+    /// After Apply/Cancel in linked mode: back to the tray if it is on, else minimise.
+    fn send_to_background(&mut self) {
+        if self.tray.is_some() {
+            self.save_prefs();
+            crate::tray::hide();
+        } else {
+            self.ctx
+                .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
     }
 
     fn toast(&mut self, text: impl Into<String>, error: bool) {
@@ -451,8 +492,11 @@ impl ArgentoApp {
                 Msg::Applied(t) => {
                     self.close_doc();
                     self.toast(t, false);
-                    self.ctx
-                        .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+                    self.send_to_background();
+                }
+                Msg::Quit => {
+                    self.quitting = true;
+                    self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
                 Msg::FetchRequested => self.fetch(),
                 Msg::Show => self.bring_to_front(),
@@ -930,8 +974,7 @@ impl ArgentoApp {
         self.close_doc();
         self.toast(tr("toast.closed"), false);
         if self.linked {
-            self.ctx
-                .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            self.send_to_background();
         }
     }
 
@@ -2153,6 +2196,7 @@ impl ArgentoApp {
                         self.toast(format!("{e:#}"), true);
                     }
                     self.save_prefs();
+                    self.sync_tray();
                     if lang_changed {
                         self.toast(tr("prefs.language_note"), false);
                     }
@@ -2214,7 +2258,14 @@ impl eframe::App for ArgentoApp {
             ctx.request_repaint_after(Duration::from_millis(200));
         }
         if ctx.input(|i| i.viewport().close_requested()) {
-            self.save_prefs();
+            if self.tray.is_some() && !self.quitting {
+                // "Keep running in the notification area": closing only hides the window.
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                self.save_prefs();
+                crate::tray::hide();
+            } else {
+                self.save_prefs();
+            }
         }
     }
 

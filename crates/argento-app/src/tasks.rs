@@ -77,6 +77,8 @@ pub enum Msg {
     },
     /// A second launch asked this Argento to open these files.
     OpenFiles(Vec<PathBuf>),
+    /// Quit from the tray icon's menu (closing the window only hides it then).
+    Quit,
 }
 
 /// Runs `f` on a new thread and sends its message; `wake` repaints the UI.
@@ -424,6 +426,9 @@ pub fn single_instance(
         for conn in listener.incoming().flatten() {
             let _ = conn.set_read_timeout(Some(std::time::Duration::from_secs(5)));
             let (files, show) = parse_forward(BufReader::new(conn).lines().map_while(|l| l.ok()));
+            if show || !files.is_empty() {
+                crate::tray::reveal();
+            }
             if !files.is_empty() {
                 let _ = tx.send(Msg::OpenFiles(files));
             }
@@ -482,6 +487,8 @@ pub fn register_hotkey(
         let rx = GlobalHotKeyEvent::receiver();
         while let Ok(ev) = rx.recv() {
             if ev.id == hotkey.id() && ev.state == HotKeyState::Pressed {
+                // A window hidden in the tray does not run its UI loop; show it first.
+                crate::tray::reveal();
                 let _ = tx.send(Msg::FetchRequested);
                 wake();
             }

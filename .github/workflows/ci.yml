@@ -1,0 +1,26 @@
+# Same checks as scripts/check.ps1 (AGENTS.md rule 2), on every push and pull request.
+# The PhotoCraft link is tested against the mock server in crates/argento-photocraft/tests (no PhotoCraft needed).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests (engine, files, app, PhotoCraft mock)
+        run: cargo test --workspace
+      - name: Engine builds for wasm (no_std + alloc)
+        run: cargo build -p argento-core --no-default-features --target wasm32-unknown-unknown --release
