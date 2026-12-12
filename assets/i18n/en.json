@@ -160,6 +160,7 @@
   "local.add_short": "Add",
   "local.ai_area": "Area Selection AI",
   "local.ai_depth": "Depth Mask AI",
+  "local.ai_edit": "Add or remove parts",
   "local.ai_hint": "Click what you want to select. Click again to add more, Alt-click to take a part away. Esc ends.",
   "local.ai_object": "Object Selection AI",
   "local.ai_refine": "With the tool on: click to add, Alt-click to take away.",

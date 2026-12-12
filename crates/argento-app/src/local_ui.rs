@@ -720,8 +720,19 @@ fn options(ui: &mut Ui, s: &mut Settings, st: &mut LocalUi, i: usize, out: &mut 
                     &mut out.ai_want,
                     &mut out.ai_cancel,
                 );
-                if ready {
-                    ui.label(egui::RichText::new(tr("local.ai_refine")).small().weak());
+                // Turns the clicks back on for this selection (the tool adds to the
+                // selected adjustment while it stays selected).
+                let armed = st.tool == Some(tool);
+                if ui
+                    .selectable_label(
+                        armed,
+                        format!("{}  {}", tool_icon(tool), tr("local.ai_edit")),
+                    )
+                    .on_hover_text(tr("local.ai_refine"))
+                    .clicked()
+                {
+                    st.tool = if armed { None } else { Some(tool) };
+                    st.draft.clear();
                 }
                 *e |= Slider::pct(tr("local.feather"), FEATHER_RANGE).show(ui, feather);
             }
@@ -2285,6 +2296,15 @@ mod tests {
         assert_eq!(s.local.list.len(), 2);
         assert_eq!(s.local.list[1].shape.tool(), LocalTool::AreaAi);
         assert_eq!(s.local.list[1].name, "Area Selection AI 1");
+        // Back to the first one later ("Add or remove parts"): clicks refine it again.
+        st.selected = Some(0);
+        st.tool = Some(LocalTool::ObjectAi);
+        click([0.5, 0.5], Modifiers::ALT, &mut s, &mut st);
+        assert_eq!(s.local.list.len(), 2);
+        match &s.local.list[0].shape {
+            LocalShape::Ai { prompts, .. } => assert!(prompts.len() == 4 && !prompts[3].include),
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

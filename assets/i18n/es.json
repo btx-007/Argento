@@ -160,6 +160,7 @@
   "local.add_short": "Añadir",
   "local.ai_area": "Selección de áreas con IA",
   "local.ai_depth": "Máscara de profundidad con IA",
+  "local.ai_edit": "Añadir o quitar partes",
   "local.ai_hint": "Haga clic en lo que quiera seleccionar. Más clics añaden, Alt+clic quita una parte. Esc termina.",
   "local.ai_object": "Selección de objetos con IA",
   "local.ai_refine": "Con la herramienta activa: clic añade, Alt+clic quita.",

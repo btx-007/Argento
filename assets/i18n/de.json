@@ -160,6 +160,7 @@
   "local.add_short": "Hinzufügen",
   "local.ai_area": "Bereichsauswahl (KI)",
   "local.ai_depth": "Tiefenmaske (KI)",
+  "local.ai_edit": "Teile hinzufügen oder entfernen",
   "local.ai_hint": "Klicken Sie auf das, was Sie auswählen möchten. Weitere Klicks fügen hinzu, Alt-Klick nimmt einen Teil weg. Esc beendet.",
   "local.ai_object": "Objektauswahl (KI)",
   "local.ai_refine": "Mit aktivem Werkzeug: Klick fügt hinzu, Alt-Klick nimmt weg.",
