@@ -161,7 +161,7 @@ dependencies = [
 
 [[package]]
 name = "argento-ai"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -174,7 +174,7 @@ dependencies = [
 
 [[package]]
 name = "argento-app"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "arboard",
@@ -200,7 +200,7 @@ dependencies = [
 
 [[package]]
 name = "argento-cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "argento-core",
@@ -211,7 +211,7 @@ dependencies = [
 
 [[package]]
 name = "argento-core"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "libm",
  "rayon",
@@ -221,7 +221,7 @@ dependencies = [
 
 [[package]]
 name = "argento-filter"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "argento-core",
  "serde",
@@ -231,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "argento-io"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "argento-core",
@@ -241,7 +241,7 @@ dependencies = [
 
 [[package]]
 name = "argento-launch"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "argento-photocraft",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "argento-photocraft"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "argento-core",

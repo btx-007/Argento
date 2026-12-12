@@ -54,6 +54,9 @@ fn main() -> eframe::Result {
             .with_title("Argento")
             .with_inner_size([1400.0, 900.0])
             .with_min_inner_size([900.0, 600.0])
+            // Started by the launcher next to PhotoCraft: use the whole screen (the saved size of
+            // an earlier session can be small, e.g. after the window was minimised on Apply).
+            .with_maximized(linked)
             .with_icon(egui::IconData {
                 rgba: tray::icon_rgba(64),
                 width: 64,

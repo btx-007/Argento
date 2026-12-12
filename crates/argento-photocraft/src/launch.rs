@@ -97,9 +97,11 @@ pub fn drive_roots() -> Vec<PathBuf> {
 }
 
 /// Opens photos in the linked PhotoCraft as new tabs and brings its window to the front.
-pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<()> {
+/// Returns lines describing what happened (for the launcher's log).
+pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<Vec<String>> {
+    let mut report = Vec::new();
     if files.is_empty() {
-        return Ok(());
+        return Ok(report);
     }
     let mut c = PcClient::connect(cfg)?;
     let mut last = None;
@@ -119,6 +121,7 @@ pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<()> {
                 }
             })
             .with_context(|| format!("cannot open {}", path.display()))?;
+        report.push(format!("app.open {} -> {r}", path.display()));
         last = r["name"]
             .as_str()
             .map(str::to_owned)
@@ -130,13 +133,27 @@ pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<()> {
     // user edits and saves the wrong tab ("Save" then asks for a path). So wait for those jobs and
     // make the photo we opened the active tab again.
     if let Some(p) = last_path {
-        let _ = activate_path(&mut c, &p, Duration::from_secs(8));
+        match activate_path(&mut c, &p, Duration::from_secs(8)) {
+            Ok(()) => {}
+            Err(e) => report.push(format!("activate failed: {e:#}")),
+        }
+    }
+    // What PhotoCraft has open now: name, file and unsaved state of every tab.
+    if let Ok(s) = c.session() {
+        report.push(format!("active tab: {}", s["active"]));
+        for d in s["documents"].as_array().into_iter().flatten() {
+            report.push(format!(
+                "  tab {}: {} file={} unsaved={}",
+                d["index"], d["name"], d["path"], d["dirty"]
+            ));
+        }
     }
     let _ = c.call("ui.focus", serde_json::json!({}));
     if let Some(name) = last {
-        crate::cursor::raise_photocraft(&name);
+        let front = crate::cursor::raise_photocraft(&name);
+        report.push(format!("window to front: {front}"));
     }
-    Ok(())
+    Ok(report)
 }
 
 /// Waits (up to `wait`) until no PhotoCraft job is running, then activates the tab showing `path`.
