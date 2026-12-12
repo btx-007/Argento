@@ -49,14 +49,17 @@ pub fn start_linked(cfg: &mut LinkConfig) -> Result<Started> {
             .arg("--automation-read-root")
             .arg(&cfg.exchange_dir)
             // Photos handed to the launcher (for example by LightCraft's "Edit in PhotoCraft") can be
-            // anywhere: let `app.open` read from every drive. Writing stays limited to the exchange folder.
+            // anywhere: let `app.open` read from every drive.
             .args(
                 drive_roots()
                     .iter()
                     .flat_map(|r| [OsStr::new("--automation-read-root"), r.as_os_str()]),
             )
+            // PhotoCraft keeps an opened photo's file (so File > Save writes back to it) only when the
+            // photo lies inside the write root, and it takes just one write root. So the write root is
+            // the whole drive of the exchange folder (the user agreed): photos on that drive save in place.
             .arg("--automation-write-root")
-            .arg(&cfg.exchange_dir)
+            .arg(write_root(&cfg.exchange_dir))
             // PhotoCraft outlives us: it must not hold our console or output pipes open.
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -94,6 +97,17 @@ pub fn drive_roots() -> Vec<PathBuf> {
     } else {
         vec![PathBuf::from("/")]
     }
+}
+
+/// The automation write root for a linked PhotoCraft: the root of the drive that holds the exchange
+/// folder (`C:\` for `C:\Users\…\exchange`; `/` elsewhere). Falls back to the folder itself.
+pub fn write_root(exchange_dir: &Path) -> PathBuf {
+    exchange_dir
+        .ancestors()
+        .last()
+        .filter(|r| !r.as_os_str().is_empty() && exchange_dir.is_absolute())
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| exchange_dir.to_path_buf())
 }
 
 /// Opens photos in the linked PhotoCraft as new tabs and brings its window to the front.
@@ -184,4 +198,24 @@ fn activate_path(c: &mut PcClient, path: &str, wait: Duration) -> Result<()> {
 
 fn name_of(p: &Path) -> Option<String> {
     p.file_name().map(|n| n.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_root_is_the_drive_of_the_exchange_folder() {
+        if cfg!(windows) {
+            let ex = Path::new(r"C:\Users\someone\AppData\Roaming\argento\Argento\data\exchange");
+            assert_eq!(write_root(ex), PathBuf::from(r"C:\"));
+        } else {
+            assert_eq!(
+                write_root(Path::new("/home/someone/.local/share/argento/exchange")),
+                PathBuf::from("/")
+            );
+        }
+        // A relative folder (never used in practice) stays as it is.
+        assert_eq!(write_root(Path::new("exchange")), PathBuf::from("exchange"));
+    }
 }

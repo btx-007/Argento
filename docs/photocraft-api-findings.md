@@ -160,3 +160,21 @@ Found in the `photocraft-cli.exe` binary and confirmed with small probe plug-ins
   (`file.recover` job, `firstDocument: true`). A recovered document has **no path** and is dirty, so File › Save asks
   for a location. It can end up as the active tab next to the photo that was just opened, so `open_files` waits for
   running jobs and then `document.activate {document: <tab index>}`s the opened photo.
+## Why opened photos lose their file (2026-12-12, PhotoCraft 0.24.3)
+
+Measured with `session.inspect` a few seconds after `app.open` (test instances, copies of the user's files):
+
+| read roots | write root | photo lies in | `path` kept? |
+|---|---|---|---|
+| `C:\` | other folder `W` | `W` | no |
+| `C:\Users` | test folder `T` | `T` | no |
+| exchange, `a\`, `b\` | exchange | `a\`, `b\sub\` | no |
+| test folder `T` | `T` | `T` | yes (JPEG, 8- and 16-bit PSD) |
+| `b\` | `b\` | `b\sub\` | yes |
+| `C:\` | `C:\` | anywhere on C: | yes |
+
+- A photo keeps its file (so File > Save writes back, and LightCraft gets the result) **only when it lies inside the
+  write root**, also when the write root is a folder above it. Outside, the tab has `path: null` and Save asks where to save.
+- `app.open`'s own reply always shows the path; only `session.inspect` (and Save) show that it was dropped.
+- `--automation-write-root` given **twice** makes PhotoCraft exit at start (no window, no port). Only one write root.
+- File format, bit depth and size make no difference.
