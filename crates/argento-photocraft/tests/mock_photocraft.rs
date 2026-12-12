@@ -49,6 +49,9 @@ struct State {
     jobs: Vec<Value>,
     /// Failure mode seen when the pointer is not over the canvas: the drop opens a new tab.
     drop_opens_tab: bool,
+    /// A freshly started PhotoCraft restores an unsaved document (no file) from an earlier session
+    /// right after the first `app.open`, and that tab ends up in front.
+    recover_on_open: bool,
     /// Methods called, in order (to check what the client did and did not do).
     calls: Vec<String>,
 }
@@ -177,6 +180,15 @@ fn handle(s: &mut State, method: &str, p: &Value) -> Result<Value, String> {
             d.path = Some(path.clone());
             s.docs.push(d);
             s.active = s.docs.len() - 1;
+            if std::mem::take(&mut s.recover_on_open) {
+                let mut r = Doc::photo("Recovered-Edit.psd");
+                r.path = None;
+                s.docs.push(r);
+                s.active = s.docs.len() - 1;
+                let id = s.jobs.len() as u64 + 1;
+                s.jobs
+                    .push(json!({ "id": id, "command": "file.recover", "state": "done" }));
+            }
             Ok(json!({ "name": name, "path": path, "warnings": [] }))
         }
         "ui.focus" | "ui.move" => Ok(json!({})),
@@ -243,6 +255,14 @@ fn engine(s: &mut State, cmd: &str, p: &Value) -> Result<Value, String> {
             s.docs.remove(i);
             s.active = s.active.min(s.docs.len().saturating_sub(1));
             Ok(json!({}))
+        }
+        "document.activate" => {
+            let i = p["document"].as_u64().ok_or("document required")? as usize;
+            if i >= s.docs.len() {
+                return Err("no such document".into());
+            }
+            s.active = i;
+            Ok(json!({ "document": i }))
         }
         "history.undo" => {
             let a = s.active;
@@ -412,6 +432,14 @@ fn photos_from_other_apps_open_as_tabs() {
     // Relative paths are made absolute first (PhotoCraft rejects relative ones).
     assert!(Path::new(d.path.as_deref().unwrap()).is_absolute());
     assert!(m.calls().contains(&"ui.focus".to_string()));
+    // A recovered document (no file) that pops up in front is not left active: the photo is.
+    let m = Mock::start(vec![]);
+    m.state.lock().unwrap().recover_on_open = true;
+    let photo = std::env::temp_dir().join("lightcraft-copy.psd");
+    open_files(&m.cfg, std::slice::from_ref(&photo)).unwrap();
+    assert_eq!(m.doc_count(), 2);
+    assert_eq!(m.doc().name, "lightcraft-copy.psd");
+    assert_eq!(m.doc().path.as_deref(), Some(&*photo.to_string_lossy()));
     // Nothing to open: no connection needed at all.
     open_files(&m.cfg, &[]).unwrap();
     assert_eq!(m.doc_count(), 2);

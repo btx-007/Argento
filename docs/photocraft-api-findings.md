@@ -154,4 +154,9 @@ Found in the `photocraft-cli.exe` binary and confirmed with small probe plug-ins
   exchange folder.
 - So `argento-launch <files>` opens the files in the linked window via `app.open` (starting it first if needed),
   and LightCraft is pointed at `argento-launch.exe` (Settings › General › External Editing, `photocraftPath`
-  in `%APPDATA%\LightCraft\ui.json`).
+  in `%APPDATA%\LightCraft\ui.json`).- A large PSD (513 MB, LightCraft's edit copy) opened with `app.open` keeps its path (Save writes back); opened as a
+  start argument, the open is **held** behind the colour-profile question (embedded Adobe RGB vs working sRGB).
+- **Document recovery:** a PhotoCraft that was killed with unsaved work restores those documents at the next start
+  (`file.recover` job, `firstDocument: true`). A recovered document has **no path** and is dirty, so File › Save asks
+  for a location. It can end up as the active tab next to the photo that was just opened, so `open_files` waits for
+  running jobs and then `document.activate {document: <tab index>}`s the opened photo.

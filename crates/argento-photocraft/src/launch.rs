@@ -103,6 +103,7 @@ pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<()> {
     }
     let mut c = PcClient::connect(cfg)?;
     let mut last = None;
+    let mut last_path = None;
     for f in files {
         let path = std::path::absolute(f).unwrap_or_else(|_| f.clone());
         let r = c
@@ -122,10 +123,44 @@ pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<()> {
             .as_str()
             .map(str::to_owned)
             .or_else(|| name_of(&path));
+        last_path = r["path"].as_str().map(str::to_owned);
+    }
+    // A PhotoCraft that has just started may still be restoring unsaved documents from an earlier
+    // session (`file.recover` jobs). Such a document has no file, and when it ends up in front the
+    // user edits and saves the wrong tab ("Save" then asks for a path). So wait for those jobs and
+    // make the photo we opened the active tab again.
+    if let Some(p) = last_path {
+        let _ = activate_path(&mut c, &p, Duration::from_secs(8));
     }
     let _ = c.call("ui.focus", serde_json::json!({}));
     if let Some(name) = last {
         crate::cursor::raise_photocraft(&name);
+    }
+    Ok(())
+}
+
+/// Waits (up to `wait`) until no PhotoCraft job is running, then activates the tab showing `path`.
+fn activate_path(c: &mut PcClient, path: &str, wait: Duration) -> Result<()> {
+    let start = Instant::now();
+    while start.elapsed() < wait {
+        let jobs = c.call("jobs.list", serde_json::json!({}))?;
+        let busy = jobs["jobs"]
+            .as_array()
+            .is_some_and(|j| j.iter().any(|j| j["state"] != "done"));
+        if !busy {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    let s = c.session()?;
+    let index = s["documents"]
+        .as_array()
+        .and_then(|d| d.iter().find(|d| d["path"].as_str() == Some(path)))
+        .and_then(|d| d["index"].as_u64());
+    if let Some(i) = index {
+        if s["active"].as_u64() != Some(i) {
+            c.exec("document.activate", serde_json::json!({ "document": i }))?;
+        }
     }
     Ok(())
 }
