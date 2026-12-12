@@ -1,10 +1,13 @@
 # Installers and packages (BUILD_PLAN §12, Phase 10): Windows MSI, macOS .app (zip), Linux tar.gz.
 # Runs on pushes to main and by hand; the packages are uploaded as workflow artifacts.
+# A pushed version tag (v0.1.5, ...) also publishes them as a GitHub Release, a plain download page:
+# https://github.com/btx-007/Argento/releases/latest
 name: Package
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 jobs:
@@ -92,3 +95,29 @@ jobs:
         with:
           name: argento-linux-tar
           path: dist/*.tar.gz
+
+  release:
+    # Only for version tags: attach the three packages to a GitHub Release named after the tag.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Check that the tag matches the version in the file names
+        run: |
+          ls -l packages
+          v="${GITHUB_REF_NAME#v}"
+          ls packages | grep -q -- "$v" || { echo "tag $GITHUB_REF_NAME does not match the package version"; exit 1; }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" packages/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Argento ${GITHUB_REF_NAME#v}" \
+            --notes "Windows: download the .msi and double-click it (installs for your user, no admin rights). Windows may warn that the publisher is unknown, because the installer is not signed: choose More info, then Run anyway. macOS and Linux packages are built automatically but untested."

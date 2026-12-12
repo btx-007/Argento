@@ -13,6 +13,17 @@ current image, then **Apply** to get the result back as a new layer.
 > packages are built automatically but have not been tried yet. Phase 11 (in progress): AI masks (Object / Area
 > Selection, Depth Mask) are in; a GPU pipeline may follow.
 
+## Download
+
+Get the latest version from the **[Releases page](https://github.com/btx-007/Argento/releases/latest)**:
+
+- **Windows:** download `Argento-<version>-x64.msi` and double-click it. It installs for your user only (no
+  administrator rights) into `%LOCALAPPDATA%\Programs\Argento` and adds Start menu entries for Argento and
+  "PhotoCraft (Argento linked)". A newer MSI replaces the older version; uninstall in Settings › Apps.
+  The installer is not signed, so Windows may say the publisher is unknown: choose **More info › Run anyway**.
+- **macOS / Linux:** `Argento-<version>-macos.zip` and `argento-<version>-linux-x64.tar.gz` are built
+  automatically but have not been tried yet.
+
 ## Features
 
 - **Engine:** colour-sensitive black-and-white conversion, film types (sensitivity, tone curve, grain),
