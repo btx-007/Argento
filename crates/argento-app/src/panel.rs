@@ -949,18 +949,6 @@ pub fn filters(ui: &mut Ui, s: &mut Settings, input: &PanelIn, out: &mut PanelOu
             e
         },
     );
-
-    // Local adjustments arrive in Phase 6.
-    egui::Frame::group(ui.style())
-        .inner_margin(6.0)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.add_enabled(
-                false,
-                egui::Label::new(egui::RichText::new(tr("section.local")).strong()),
-            );
-            ui.weak(tr("section.local_later"));
-        });
 }
 
 /// Four buttons around a square choose the edge the sliders edit.
