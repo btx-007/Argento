@@ -6,6 +6,7 @@
 //! opens the file as a new tab). No real PhotoCraft is needed, so these run in CI.
 
 use argento_photocraft::client::{self, LinkError, PcClient, LAYER_NAME};
+use argento_photocraft::launch::open_files;
 use argento_photocraft::LinkConfig;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -161,6 +162,22 @@ fn handle(s: &mut State, method: &str, p: &Value) -> Result<Value, String> {
             let path = p["path"].as_str().ok_or("path required")?;
             std::fs::write(path, b"flattened composite").map_err(|e| e.to_string())?;
             Ok(json!({ "path": path, "warnings": [] }))
+        }
+        "app.open" => {
+            let path = p["path"].as_str().ok_or("path required")?.to_string();
+            if !Path::new(&path).is_absolute() {
+                return Err("automation path rejected: absolute paths must be inside an automation read root".into());
+            }
+            let name = Path::new(&path)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            let mut d = Doc::photo(&name);
+            d.path = Some(path.clone());
+            s.docs.push(d);
+            s.active = s.docs.len() - 1;
+            Ok(json!({ "name": name, "path": path, "warnings": [] }))
         }
         "ui.focus" | "ui.move" => Ok(json!({})),
         "ui.inspect" => Ok(json!({
@@ -381,4 +398,21 @@ fn cancel_needs_no_photocraft_call() {
     );
     let d = mock.doc();
     assert_eq!((d.layers.len(), d.history.len()), (1, 1));
+}
+
+#[test]
+fn photos_from_other_apps_open_as_tabs() {
+    // The launcher hands photos (e.g. from LightCraft's "Edit in PhotoCraft") to the linked window.
+    let m = Mock::start(vec![Doc::photo("a.jpg")]);
+    let rel = PathBuf::from("from-lightcraft.psd");
+    open_files(&m.cfg, &[rel]).unwrap();
+    assert_eq!(m.doc_count(), 2);
+    let d = m.doc();
+    assert_eq!(d.name, "from-lightcraft.psd");
+    // Relative paths are made absolute first (PhotoCraft rejects relative ones).
+    assert!(Path::new(d.path.as_deref().unwrap()).is_absolute());
+    assert!(m.calls().contains(&"ui.focus".to_string()));
+    // Nothing to open: no connection needed at all.
+    open_files(&m.cfg, &[]).unwrap();
+    assert_eq!(m.doc_count(), 2);
 }

@@ -3,6 +3,8 @@
 use crate::client::PcClient;
 use crate::config::LinkConfig;
 use anyhow::{bail, Context, Result};
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -46,6 +48,13 @@ pub fn start_linked(cfg: &mut LinkConfig) -> Result<Started> {
             .arg(&cfg.token_file)
             .arg("--automation-read-root")
             .arg(&cfg.exchange_dir)
+            // Photos handed to the launcher (for example by LightCraft's "Edit in PhotoCraft") can be
+            // anywhere: let `app.open` read from every drive. Writing stays limited to the exchange folder.
+            .args(
+                drive_roots()
+                    .iter()
+                    .flat_map(|r| [OsStr::new("--automation-read-root"), r.as_os_str()]),
+            )
             .arg("--automation-write-root")
             .arg(&cfg.exchange_dir)
             // PhotoCraft outlives us: it must not hold our console or output pipes open.
@@ -73,4 +82,54 @@ pub fn start_linked(cfg: &mut LinkConfig) -> Result<Started> {
         }
     }
     bail!("no free control port between {first} and {}", first + 10)
+}
+
+/// The roots of all drives (Windows: every existing `X:\`; elsewhere `/`).
+pub fn drive_roots() -> Vec<PathBuf> {
+    if cfg!(windows) {
+        (b'A'..=b'Z')
+            .map(|d| PathBuf::from(format!("{}:\\", d as char)))
+            .filter(|p| p.exists())
+            .collect()
+    } else {
+        vec![PathBuf::from("/")]
+    }
+}
+
+/// Opens photos in the linked PhotoCraft as new tabs and brings its window to the front.
+pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<()> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let mut c = PcClient::connect(cfg)?;
+    let mut last = None;
+    for f in files {
+        let path = std::path::absolute(f).unwrap_or_else(|_| f.clone());
+        let r = c
+            .call("app.open", serde_json::json!({ "path": path.to_string_lossy() }))
+            .map_err(|e| {
+                if e.to_string().contains("read root") {
+                    anyhow::anyhow!(
+                        "This PhotoCraft window was started by an older Argento and may only open files from \
+                         the exchange folder. Close PhotoCraft and try again."
+                    )
+                } else {
+                    e
+                }
+            })
+            .with_context(|| format!("cannot open {}", path.display()))?;
+        last = r["name"]
+            .as_str()
+            .map(str::to_owned)
+            .or_else(|| name_of(&path));
+    }
+    let _ = c.call("ui.focus", serde_json::json!({}));
+    if let Some(name) = last {
+        crate::cursor::raise_photocraft(&name);
+    }
+    Ok(())
+}
+
+fn name_of(p: &Path) -> Option<String> {
+    p.file_name().map(|n| n.to_string_lossy().into_owned())
 }

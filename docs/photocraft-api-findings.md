@@ -143,3 +143,15 @@ Found in the `photocraft-cli.exe` binary and confirmed with small probe plug-ins
   Filter › Plug-ins › Argento B&W… with the generated dialog. A permanent install needs Preferences › Plug-ins ›
   Additional Plug-ins Folder (`[plugIns] additionalPluginsFolder` + `useAdditionalPluginsFolder = true`), which holds
   one folder only.
+## Opening photos in the linked window (2026-12-12, PhotoCraft 0.24.5)
+
+- A plain `photocraft.exe <file>` launch (what LightCraft's "Edit in PhotoCraft" does) is **not** forwarded to a
+  PhotoCraft that was started with `--control`, even without `--new-instance`: a second, unlinked window opens.
+- `app.open {path}` refuses paths outside the automation read roots
+  (`"automation path rejected: absolute paths must be inside an automation read root"`).
+- `--automation-read-root` **may be given several times**; `C:\` works as a root. With the exchange folder plus
+  every drive root, `app.open` opens any photo as a new tab (`{name, path, warnings}`). The write root stays the
+  exchange folder.
+- So `argento-launch <files>` opens the files in the linked window via `app.open` (starting it first if needed),
+  and LightCraft is pointed at `argento-launch.exe` (Settings › General › External Editing, `photocraftPath`
+  in `%APPDATA%\LightCraft\ui.json`).
