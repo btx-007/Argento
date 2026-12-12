@@ -422,12 +422,29 @@ impl ArgentoApp {
         }
     }
 
-    fn set_image(&mut self, img: LoadedImage) {
+    /// A newly opened photo: it keeps the current global look (film, filters, tones…), but local
+    /// adjustments (control points, lines, polygons, AI selections) belong to the previous image's
+    /// content and start empty.
+    fn set_fresh_image(&mut self, img: LoadedImage) {
+        self.set_image(img, None);
+    }
+
+    /// Makes `img` the active image. Its settings are `restored` (an edit-later file) or else the
+    /// current ones without local adjustments. They are set only after the previous image has been
+    /// parked, so that one keeps its own settings.
+    fn set_image(&mut self, img: LoadedImage, restored: Option<Settings>) {
         if img.add {
             if let Some(cur) = self.park_active() {
                 self.others.insert(self.active_slot, cur);
                 self.active_slot = self.others.len();
             }
+        }
+        match restored {
+            Some(s) => {
+                self.settings = s;
+                self.settings.clamp();
+            }
+            None => self.settings.local = Default::default(),
         }
         self.edit_later = false;
         let p = &img.proxy;
@@ -487,7 +504,7 @@ impl ArgentoApp {
                 Msg::Loaded(img) if img.later.is_some() => self.later_prompt = Some(img),
                 Msg::Loaded(img) => {
                     let from_pc = matches!(img.origin, Origin::PhotoCraft(_));
-                    self.set_image(*img);
+                    self.set_fresh_image(*img);
                     if from_pc {
                         self.bring_to_front();
                     }
@@ -958,7 +975,7 @@ impl ArgentoApp {
             return;
         };
         if !continue_editing {
-            self.set_image(*img);
+            self.set_fresh_image(*img);
             return;
         }
         let path = match &img.origin {
@@ -967,9 +984,7 @@ impl ArgentoApp {
         };
         orig.add = img.add;
         // The restored settings become the first History step of this image.
-        self.settings = *settings;
-        self.settings.clamp();
-        self.set_image(*orig);
+        self.set_image(*orig, Some(*settings));
         self.edit_later = true;
         if let Some(doc) = &mut self.doc {
             doc.save_path = path;
