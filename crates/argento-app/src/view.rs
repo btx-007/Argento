@@ -157,7 +157,14 @@ impl View {
     }
 
     fn clamp_center(&mut self) {
-        let half = self.pane / 2.0 / self.s();
+        let s = self.s();
+        // A pane with no size (tiny or hidden window) gives zoom 0: keep the image centred instead
+        // of dividing by zero (that crashed Argento when a photo arrived).
+        if !(s.is_finite() && s > 0.0) {
+            self.center = self.image / 2.0;
+            return;
+        }
+        let half = self.pane / 2.0 / s;
         for (c, (img, h)) in [
             (&mut self.center.x, (self.image.x, half.x)),
             (&mut self.center.y, (self.image.y, half.y)),
@@ -564,6 +571,19 @@ mod tests {
         let r = v.visible_region();
         assert_eq!((r.x, r.y, r.w, r.h), (0, 0, 6000, 4000));
         assert!(!v.zoomed_in());
+    }
+
+    #[test]
+    fn a_pane_without_size_does_not_crash() {
+        // A tiny window leaves no room for the picture: zoom becomes 0, which used to panic.
+        for pane in [vec2(0.0, 0.0), vec2(0.0, 300.0), vec2(-4.0, -4.0)] {
+            let mut v = view();
+            v.pane = pane;
+            v.update_zoom();
+            v.set_fill();
+            v.update_zoom();
+            assert!(v.center.x.is_finite() && v.center.y.is_finite());
+        }
     }
 
     #[test]

@@ -63,6 +63,12 @@ fn main() -> eframe::Result {
                 height: 64,
             })
             .with_drag_and_drop(true),
+        // Don't remember the window size and place: one saved on a screen with other scaling
+        // reopened the window at 77 x 100 pixels (and that also overrode with_maximized).
+        // eframe restores a saved size even with persist_window off, so its state also moves to a
+        // new file (`ui-state.ron`) that never gets a window entry; the old `app.ron` is ignored.
+        persist_window: false,
+        persistence_path: eframe::storage_dir("Argento").map(|d| d.join("ui-state.ron")),
         ..Default::default()
     };
     eframe::run_native(
