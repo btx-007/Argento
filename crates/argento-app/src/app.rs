@@ -1651,6 +1651,12 @@ impl ArgentoApp {
         };
         let mut apply = None;
         let mut hover = None;
+        // While a snapshot's "update/delete?" question shows: Enter = Yes, Esc = No (the list stays open).
+        let (enter, esc) = if self.snap_confirm.is_some() {
+            crate::widgets::dialog_keys(ctx)
+        } else {
+            (false, false)
+        };
         let r = egui::Window::new("snapshots")
             .title_bar(false)
             .resizable(false)
@@ -1703,15 +1709,14 @@ impl ArgentoApp {
                                 } else {
                                     tr("snapshot.update_q")
                                 });
-                                if ui.small_button(tr("button.yes")).clicked() {
+                                if crate::widgets::default_button(ui, tr("button.yes"), enter) {
                                     if del {
                                         self.snapshots.delete(i);
                                     } else {
                                         self.snapshots.update(i, &self.settings);
                                     }
                                     self.snap_confirm = None;
-                                }
-                                if ui.small_button(tr("button.no")).clicked() {
+                                } else if crate::widgets::cancel_button(ui, tr("button.no"), esc) {
                                     self.snap_confirm = None;
                                 }
                             }
@@ -2214,6 +2219,18 @@ impl ArgentoApp {
         }
     }
 
+    /// Is a dialog (a question with buttons) showing? Then the editor's keyboard shortcuts pause.
+    fn dialog_open(&self) -> bool {
+        self.ai.ask.is_some()
+            || self.later_prompt.is_some()
+            || self.local.confirm_delete.is_some()
+            || self.prefs_window.is_some()
+            || self.save_dialog.is_some()
+            || self.left.dialog.is_some()
+            || self.snap_confirm.is_some()
+            || self.about
+    }
+
     /// "Download an AI model?" and the download progress.
     fn ai_window(&mut self, ctx: &egui::Context) {
         let Some(m) = self.ai.ask else { return };
@@ -2233,6 +2250,7 @@ impl ArgentoApp {
             ],
         );
         let mut answer = None;
+        let (enter, esc) = crate::widgets::dialog_keys(ctx);
         egui::Window::new(tr("ai.ask_title"))
             .collapsible(false)
             .resizable(false)
@@ -2242,10 +2260,10 @@ impl ArgentoApp {
                 ui.label(text);
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    if ui.button(tr("ai.ask_yes")).clicked() {
+                    if crate::widgets::default_button(ui, tr("ai.ask_yes"), enter) {
                         answer = Some(true);
                     }
-                    if ui.button(tr("ai.ask_no")).clicked() {
+                    if crate::widgets::cancel_button(ui, tr("ai.ask_no"), esc) {
                         answer = Some(false);
                     }
                 });
@@ -2261,6 +2279,8 @@ impl ArgentoApp {
         self.ai_window(ctx);
         if let Some(img) = &self.later_prompt {
             let mut answer = None;
+            // Enter = continue editing; Esc = open just the result (the dialog has no cancel).
+            let (enter, esc) = crate::widgets::dialog_keys(ctx);
             egui::Window::new(tr("later.title"))
                 .collapsible(false)
                 .resizable(false)
@@ -2269,10 +2289,10 @@ impl ArgentoApp {
                     ui.label(trf("later.text", &[&img.name]));
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        if ui.button(tr("later.continue")).clicked() {
+                        if crate::widgets::default_button(ui, tr("later.continue"), enter) {
                             answer = Some(true);
                         }
-                        if ui.button(tr("later.open_result")).clicked() {
+                        if crate::widgets::cancel_button(ui, tr("later.open_result"), esc) {
                             answer = Some(false);
                         }
                     });
@@ -2337,6 +2357,10 @@ impl ArgentoApp {
             self.left_out(out);
         }
         if self.about {
+            let (enter, esc) = crate::widgets::dialog_keys(ctx);
+            if enter || esc {
+                self.about = false;
+            }
             egui::Window::new(tr("menu.about"))
                 .open(&mut self.about)
                 .collapsible(false)
@@ -2358,7 +2382,10 @@ impl eframe::App for ArgentoApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_messages();
         self.ai_tick();
-        self.shortcuts(ctx);
+        // A dialog owns Enter and Esc (and Delete must not open a second question behind it).
+        if !self.dialog_open() {
+            self.shortcuts(ctx);
+        }
         let dragging = ctx.input(|i| i.pointer.any_down());
         self.schedule(dragging);
         if self.busy.is_some()

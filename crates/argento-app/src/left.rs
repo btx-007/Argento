@@ -1163,7 +1163,8 @@ fn name_field(ui: &mut Ui, name: &mut String) -> bool {
 /// Shows the open panel dialog, if any.
 pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: &mut LeftOut) {
     let Some(d) = st.dialog.as_mut() else { return };
-    let esc = ctx.input(|i| i.key_pressed(Key::Escape));
+    // Esc = Cancel. Enter = the highlighted button (in name dialogs, Enter in the field does the same).
+    let (enter_key, esc) = crate::widgets::dialog_keys(ctx);
     let mut close = esc;
     let mut error: Option<String> = None;
     match d {
@@ -1176,16 +1177,17 @@ pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: 
                 }
                 ui.horizontal(|ui| {
                     let ok = !name.trim().is_empty() && status != NameStatus::Builtin;
-                    if (ui
-                        .add_enabled(ok, egui::Button::new(tr("button.ok")))
-                        .clicked()
-                        || enter && ok)
-                        && lib.rename(id, name).is_ok()
+                    if crate::widgets::default_button_enabled(
+                        ui,
+                        tr("button.ok"),
+                        enter || enter_key,
+                        ok,
+                    ) && lib.rename(id, name).is_ok()
                     {
                         out.library_changed = true;
                         close = true;
                     }
-                    if ui.button(tr("button.cancel")).clicked() {
+                    if crate::widgets::cancel_button(ui, tr("button.cancel"), false) {
                         close = true;
                     }
                 });
@@ -1200,13 +1202,13 @@ pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: 
                 ui.label(trf("left.delete_preset_q", &[&name]));
                 ui.checkbox(dont_ask, tr("left.dont_ask"));
                 ui.horizontal(|ui| {
-                    if ui.button(tr("left.delete")).clicked() {
+                    if crate::widgets::default_button(ui, tr("left.delete"), enter_key) {
                         lib.delete(id);
                         lib.skip_delete_confirm = *dont_ask;
                         out.library_changed = true;
                         close = true;
                     }
-                    if ui.button(tr("button.cancel")).clicked() {
+                    if crate::widgets::cancel_button(ui, tr("button.cancel"), false) {
                         close = true;
                     }
                 });
@@ -1223,11 +1225,12 @@ pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: 
                 ui.checkbox(favorite, tr("left.mark_favorite"));
                 ui.horizontal(|ui| {
                     let ok = !name.trim().is_empty();
-                    if ui
-                        .add_enabled(ok, egui::Button::new(tr("left.create")))
-                        .clicked()
-                        || enter && ok
-                    {
+                    if crate::widgets::default_button_enabled(
+                        ui,
+                        tr("left.create"),
+                        enter || enter_key,
+                        ok,
+                    ) {
                         match lib.create_category(name, *favorite) {
                             Ok(key) => {
                                 lib.add_to_category(&key, add);
@@ -1237,7 +1240,7 @@ pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: 
                             Err(_) => error = Some(tr("left.category_exists").to_string()),
                         }
                     }
-                    if ui.button(tr("button.cancel")).clicked() {
+                    if crate::widgets::cancel_button(ui, tr("button.cancel"), false) {
                         close = true;
                     }
                 });
@@ -1248,16 +1251,17 @@ pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: 
                 let enter = name_field(ui, name);
                 ui.horizontal(|ui| {
                     let ok = !name.trim().is_empty();
-                    if (ui
-                        .add_enabled(ok, egui::Button::new(tr("button.ok")))
-                        .clicked()
-                        || enter && ok)
-                        && lib.rename_category(key, name).is_ok()
+                    if crate::widgets::default_button_enabled(
+                        ui,
+                        tr("button.ok"),
+                        enter || enter_key,
+                        ok,
+                    ) && lib.rename_category(key, name).is_ok()
                     {
                         out.library_changed = true;
                         close = true;
                     }
-                    if ui.button(tr("button.cancel")).clicked() {
+                    if crate::widgets::cancel_button(ui, tr("button.cancel"), false) {
                         close = true;
                     }
                 });
@@ -1267,12 +1271,12 @@ pub fn dialogs(ctx: &egui::Context, st: &mut LeftState, lib: &mut Library, out: 
             dialog_window(tr("left.delete_category")).show(ctx, |ui| {
                 ui.label(tr("left.delete_category_q"));
                 ui.horizontal(|ui| {
-                    if ui.button(tr("left.delete")).clicked() {
+                    if crate::widgets::default_button(ui, tr("left.delete"), enter_key) {
                         lib.delete_category(key);
                         out.library_changed = true;
                         close = true;
                     }
-                    if ui.button(tr("button.cancel")).clicked() {
+                    if crate::widgets::cancel_button(ui, tr("button.cancel"), false) {
                         close = true;
                     }
                 });
@@ -1322,7 +1326,8 @@ impl Default for SavePresetDialog {
 impl SavePresetDialog {
     pub fn show(&mut self, ctx: &egui::Context, lib: &Library) -> SaveResult {
         let mut res = SaveResult::Open;
-        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+        let (enter_key, esc) = crate::widgets::dialog_keys(ctx);
+        if esc {
             return SaveResult::Cancel;
         }
         dialog_window(tr("save.title")).show(ctx, |ui| {
@@ -1342,17 +1347,18 @@ impl SavePresetDialog {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 let ok = matches!(status, NameStatus::New | NameStatus::UpdatesExisting);
-                if ui
-                    .add_enabled(ok, egui::Button::new(tr("button.save")))
-                    .clicked()
-                    || enter && ok
-                {
+                if crate::widgets::default_button_enabled(
+                    ui,
+                    tr("button.save"),
+                    enter || enter_key,
+                    ok,
+                ) {
                     res = SaveResult::Save {
                         name: self.name.trim().to_string(),
                         include_local: self.include_local,
                     };
                 }
-                if ui.button(tr("button.cancel")).clicked() {
+                if crate::widgets::cancel_button(ui, tr("button.cancel"), false) {
                     res = SaveResult::Cancel;
                 }
             });

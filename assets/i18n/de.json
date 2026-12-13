@@ -47,6 +47,8 @@
   "busy.starting_pc": "PhotoCraft wird gestartet…",
   "button.apply": "Anwenden",
   "button.cancel": "Abbrechen",
+  "dialog.enter_hint": "Eingabetaste",
+  "dialog.esc_hint": "Esc-Taste",
   "button.no": "Nein",
   "button.ok": "OK",
   "button.save": "Speichern",

@@ -47,6 +47,8 @@
   "busy.starting_pc": "Iniciando PhotoCraft…",
   "button.apply": "Aplicar",
   "button.cancel": "Cancelar",
+  "dialog.enter_hint": "Tecla Intro",
+  "dialog.esc_hint": "Tecla Esc",
   "button.no": "No",
   "button.ok": "Aceptar",
   "button.save": "Guardar",

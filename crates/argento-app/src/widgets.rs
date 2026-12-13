@@ -8,6 +8,37 @@ use egui::{
     Shape, Stroke, StrokeKind, Ui,
 };
 
+/// Keyboard for a dialog: `(enter, escape)` pressed this frame. Both keys are taken, so nothing behind
+/// the dialog reacts. Enter is left alone while a text field is being typed in (its own Enter handling
+/// applies there). Call it before drawing the dialog's buttons.
+pub fn dialog_keys(ctx: &egui::Context) -> (bool, bool) {
+    let typing = ctx.text_edit_focused();
+    ctx.input_mut(|i| {
+        let enter = !typing && i.consume_key(egui::Modifiers::NONE, Key::Enter);
+        let esc = i.consume_key(egui::Modifiers::NONE, Key::Escape);
+        (enter, esc)
+    })
+}
+
+/// A dialog's default button: highlighted, and also pressed by Enter (`enter` from [`dialog_keys`]).
+pub fn default_button(ui: &mut Ui, text: &str, enter: bool) -> bool {
+    default_button_enabled(ui, text, enter, true)
+}
+
+/// [`default_button`] that can be greyed out (then neither click nor Enter counts).
+pub fn default_button_enabled(ui: &mut Ui, text: &str, enter: bool, enabled: bool) -> bool {
+    let r = ui
+        .add_enabled(enabled, egui::Button::new(text).selected(true))
+        .on_hover_text(tr("dialog.enter_hint"));
+    enabled && (r.clicked() || enter)
+}
+
+/// A dialog's cancel button: also pressed by Escape (`esc` from [`dialog_keys`]).
+pub fn cancel_button(ui: &mut Ui, text: &str, esc: bool) -> bool {
+    let r = ui.button(text).on_hover_text(tr("dialog.esc_hint"));
+    r.clicked() || esc
+}
+
 /// Result of an editing widget this frame.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Edit {

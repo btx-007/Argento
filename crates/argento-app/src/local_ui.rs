@@ -393,6 +393,8 @@ pub fn confirm_window(ctx: &egui::Context, s: &mut Settings, st: &mut LocalUi) -
         .map(|a| a.name.clone())
         .unwrap_or_default();
     let mut close = false;
+    // Enter = Yes, Esc = No.
+    let (enter, esc) = crate::widgets::dialog_keys(ctx);
     egui::Window::new(tr("local.delete"))
         .collapsible(false)
         .resizable(false)
@@ -401,13 +403,13 @@ pub fn confirm_window(ctx: &egui::Context, s: &mut Settings, st: &mut LocalUi) -
             ui.label(trf("local.confirm_delete", &[&name]));
             ui.checkbox(&mut skip, tr("local.dont_ask"));
             ui.horizontal(|ui| {
-                if ui.button(tr("button.yes")).clicked() {
+                if crate::widgets::default_button(ui, tr("button.yes"), enter) {
                     st.delete(s, i);
                     changed(&mut e, false);
                     dont_ask = skip;
                     close = true;
                 }
-                if ui.button(tr("button.no")).clicked() {
+                if crate::widgets::cancel_button(ui, tr("button.no"), esc) {
                     close = true;
                 }
             });
@@ -2329,5 +2331,56 @@ mod tests {
         if let LocalShape::Polygon { points, .. } = &s.local.list[0].shape {
             assert!(!crossing_edges(points).is_empty());
         }
+    }
+
+    /// The delete question answers to the keyboard: Enter = Yes (deletes), Esc = No (keeps).
+    #[test]
+    fn delete_question_takes_enter_and_escape() {
+        let ctx = egui::Context::default();
+        let press = |key: Key, s: &mut Settings, st: &mut LocalUi| {
+            let mut input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))),
+                ..Default::default()
+            };
+            // One frame to show the dialog, one with the key press.
+            for events in [
+                vec![],
+                vec![egui::Event::Key {
+                    key,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                }],
+            ] {
+                input.events = events;
+                let mut o = ctx.run_ui(input.clone(), |ui| {
+                    let _ = confirm_window(ui.ctx(), s, st);
+                });
+                o.textures_delta.clear();
+            }
+        };
+        let one = || {
+            let mut s = Settings::neutral();
+            s.local.present = true;
+            s.local
+                .list
+                .push(LocalAdj::new("p".into(), LocalShape::point([0.5, 0.5])));
+            let st = LocalUi {
+                confirm_delete: Some((0, false)),
+                ..Default::default()
+            };
+            (s, st)
+        };
+
+        let (mut s, mut st) = one();
+        press(Key::Escape, &mut s, &mut st);
+        assert_eq!(s.local.list.len(), 1, "Esc keeps the adjustment");
+        assert!(st.confirm_delete.is_none(), "Esc closes the question");
+
+        let (mut s, mut st) = one();
+        press(Key::Enter, &mut s, &mut st);
+        assert!(s.local.list.is_empty(), "Enter deletes the adjustment");
+        assert!(st.confirm_delete.is_none(), "Enter closes the question");
     }
 }

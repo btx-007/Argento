@@ -387,6 +387,12 @@ impl PrefsWindow {
     pub fn show(&mut self, ctx: &egui::Context) -> PrefsAction {
         let mut action = PrefsAction::None;
         let mut open = true;
+        // Enter = Save, Esc = Cancel. Esc while typing in a field only leaves the field.
+        let (enter, esc) = if ctx.text_edit_focused() {
+            (false, false)
+        } else {
+            crate::widgets::dialog_keys(ctx)
+        };
         egui::Window::new(tr("prefs.title"))
             .open(&mut open)
             .collapsible(false)
@@ -414,10 +420,9 @@ impl PrefsWindow {
                 }
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.button(tr("button.save")).clicked() {
+                    if crate::widgets::default_button(ui, tr("button.save"), enter) {
                         action = PrefsAction::Save;
-                    }
-                    if ui.button(tr("button.cancel")).clicked() {
+                    } else if crate::widgets::cancel_button(ui, tr("button.cancel"), esc) {
                         action = PrefsAction::Cancel;
                     }
                 });
