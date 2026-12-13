@@ -1,0 +1,80 @@
+# Project history
+
+What has been built so far, the decisions behind it, and what we learned on the way. For the full
+specification see `BUILD_PLAN.md`; for the details of each topic follow the links.
+
+Written 2026-12-13, at version 0.1.6, just before the planned rename from **Argento** to **Silverazo**.
+
+## The idea
+
+A black-and-white photo editor in Rust, feature-equal to the B&W chapter of a well-known plug-in collection,
+with a live preview and a link to the PhotoCraft image editor. Built by Claude Code with the user directing and
+testing; the user is not a Rust developer. Clean-room rule throughout: no original product, technique or film
+brand names in the app.
+
+Planned family (decided 2026-12-12): **Silverazo** (this editor, renamed from Argento because that name already
+exists on GitHub), **Colorazo** (colour effects) and **Dynamazo** (HDR). Open question for later: one shared
+repository with common parts (UI, file I/O, PhotoCraft link, local adjustments, installer) or separate copies.
+Recommendation: shared, so a fix is made once.
+
+## Timeline
+
+| Date | Version | What happened |
+|---|---|---|
+| 2026-12-10 | – | **Pilot** (`PILOT.md`): small high-contrast B&W app to prove the stack and the PhotoCraft link. Build tools installed (MSVC Build Tools; the GNU toolchain is blocked by Windows). Lessons in `docs/pilot-lessons.md`. |
+| 2026-12-10/11 | – | **Phases 0–7**: engine `argento-core` (film types, filters, tones, grain, toning, vignette, borders, 50+ presets), CLI, editor window, presets/history/snapshots, local adjustments (control points, lines, polygons, masks), files and standalone workflow. Git and GitHub set up; repo `btx-007/Argento` (public, SHA-256). |
+| 2026-12-11 | – | **Phase 8** PhotoCraft link (global hotkey Ctrl+Alt+A, Apply as a new layer, tray icon, mock tests, CI). **Phase 9** WASM filter plug-in for inside PhotoCraft. **Phase 10** installers (Windows MSI per user, macOS app, Linux tar.gz) and the user guide. |
+| 2026-12-11/12 | 0.1.0 | **Phase 11** AI masks: Object and Area Selection (MobileSAM) and Depth Mask (Depth Anything V2 Small), on the CPU with candle, models downloaded once on first use. "Add or remove parts" to refine a selection. |
+| 2026-12-12 | 0.1.1–0.1.2 | LightCraft → PhotoCraft: the launcher accepts photos, so LightCraft's "Edit in PhotoCraft" reaches the linked PhotoCraft instead of a second, unlinked one. |
+| 2026-12-12 | 0.1.3–0.1.4 | Launch log (`launch.log`). Fixed Argento opening at 77 × 100 pixels (an old saved window size) and the crash on Ctrl+Alt+A that the tiny window caused. |
+| 2026-12-12 | 0.1.5 | Fixed Ctrl+S in PhotoCraft asking for a location: the linked PhotoCraft may now write to drive C:. Full round trip LightCraft → PhotoCraft → Argento → PhotoCraft → Ctrl+S → LightCraft confirmed by the user. **First public release** `v0.1.5` on GitHub Releases. |
+| 2026-12-12 | 0.1.6 (local) | A newly opened image no longer inherits the previous image's local adjustments. Committed, not yet pushed or installed (user is testing further). |
+
+## Decisions (and why)
+
+- **PhotoCraft plug-ins cannot start programs** (WASM, no imports). So the editor is a separate program, linked
+  through PhotoCraft's control channel, plus a separate filter plug-in for inside PhotoCraft.
+- **Separate editor with its own live preview**, because PhotoCraft's plug-in dialogs don't update the preview live.
+- **GUI with egui/eframe; one engine crate** (`argento-core`) that also builds for WebAssembly.
+- **Installer per user** (no admin rights), "Open with" entry only, never the default program. macOS and Linux
+  packages are built by GitHub but untested.
+- **AI masks first**, GPU only if the editor feels slow. Models are downloaded on first use (installer stays ~10 MB).
+- **Linked PhotoCraft may write to the whole drive C:** (user's choice, 2026-12-12). PhotoCraft keeps a photo's file
+  only when the photo lies inside its single write folder; Argento's exchange folder and the photos share only the drive.
+- **Releases**: a version tag (`v0.1.5`, …) makes GitHub publish the installers on the Releases page. Each push and
+  each release needs the user's OK. The installer is unsigned (Windows shows "unknown publisher").
+
+## What we learned about PhotoCraft and LightCraft
+
+Details and test tables: `docs/photocraft-api-findings.md`.
+
+- The control-channel commands guessed from secondary sources (`app.exportLayer`, `app.place`,
+  `app.replaceContents`) **don't exist**. Fetch = `app.save {path}`; return = simulated drag and drop, which only
+  works while the real mouse pointer is over PhotoCraft's canvas. The result arrives as a Smart Object layer.
+- Starting `photocraft.exe photo.jpg` never reaches an already running linked PhotoCraft; `app.open` does.
+- PhotoCraft **drops a photo's file** (Save then asks where to save) unless the photo lies inside the write root.
+  It accepts only one `--automation-write-root`; two make it exit at start.
+- PhotoCraft **"rescues" unsaved tabs** of closed or killed windows into the next window it starts, without their
+  file. So test PhotoCraft windows must not run while the user has unsaved work.
+- PhotoCraft updates itself (0.24.3 → 0.24.6 during this work) and can close running copies when it does.
+- Filter plug-ins installed with "Install Plug-in…" are forgotten on restart; a lasting install needs the
+  Additional Plug-ins Folder (one folder only).
+- LightCraft's "Edit in PhotoCraft" writes a 16-bit PSD copy next to the original and waits for PhotoCraft to save
+  it. Its path is set by the user in LightCraft's settings (now the launcher). LightCraft's own message
+  "the edit copy could not be added" appeared for photos that already had many edit copies.
+
+## Working notes for future sessions
+
+- Checks after every task: `scripts\check.ps1`. Commits: `phase N: <task>`. Push only with the user's OK.
+- Bump the workspace version before each install: an MSI with the same version doesn't replace the installed one.
+- `argento-launch` writes `%APPDATA%\argento\Argento\config\launch.log` (photo, PhotoCraft tabs, whether each has its file).
+- Measurements and formula notes per phase: `docs/tuning.md`.
+
+## Open points
+
+- Push and install 0.1.6 (after the user's tests).
+- Rename to Silverazo (planned 2026-12-13): code, programs, plug-in, texts, installer, data migration, GitHub repo
+  rename (user's OK). Afterwards the user updates LightCraft's editor path and PhotoCraft's plug-ins folder.
+- Photos on drives other than C: still lose their file in the linked PhotoCraft (save by hand).
+- GPU pipeline: only if the editor feels slow. Signing the installer: only if the warning becomes a problem.
+- Colorazo and Dynamazo: decide shared repository vs copies when Colorazo starts.
