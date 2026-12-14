@@ -30,6 +30,7 @@ Recommendation: shared, so a fix is made once.
 | 2026-12-12 | 0.1.5 | Fixed Ctrl+S in PhotoCraft asking for a location: the linked PhotoCraft may now write to drive C:. Full round trip LightCraft → PhotoCraft → Silverazo → PhotoCraft → Ctrl+S → LightCraft confirmed by the user. **First public release** `v0.1.5` on GitHub Releases. |
 | 2026-12-13 | 0.1.6 | A newly opened image no longer inherits the previous image's local adjustments. Enter and Esc work in every dialog. Released and installed. |
 | 2026-12-14 | 0.2.0 | **Renamed Argento → Silverazo** everywhere (programs, crates, plug-in, texts, installer, GitHub repo). Settings, library, link file and AI models move from the old folders on first start. Quick Export suffix `_ARG` → `_SLZ`. Sample photos replaced by the user's own photo (`samples/photo/milestone.jpg`); all samples and guide screenshots re-made from it. |
+| 2026-12-14 | 0.2.1 | **+ Add filter** under the right panel's filters brings back a filter removed with its ✕; clearer ✕ tooltip. Programs carry name and version (needed for code signing); README has a privacy statement and code signing policy. |
 
 ## Decisions (and why)
 
@@ -73,8 +74,10 @@ Details and test tables: `docs/photocraft-api-findings.md`.
 
 ## Open points
 
-- After installing Silverazo 0.2.0, the user points LightCraft's editor path and PhotoCraft's additional plug-ins
-  folder at `%LOCALAPPDATA%\Programs\Silverazo`.
+- LightCraft's editor path points at the Silverazo launcher (done 2026-12-14). PhotoCraft's additional plug-ins folder
+  should point at `%LOCALAPPDATA%\Programs\Silverazo\plugins` (check).
+- Programs started from Claude's own shell see a private copy of `%APPDATA%` (Claude desktop app sandbox), not the
+  user's settings: test GUI runs there are isolated; real settings need the user's terminal.
 - The old sample images (stock photos) are still in the git history before 0.2.0.
 - Photos on drives other than C: still lose their file in the linked PhotoCraft (save by hand).
 - GPU pipeline: shelved (2026-12-14: the editor feels fine). NPU support for the AI masks: dropped.

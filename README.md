@@ -24,7 +24,7 @@ Get the latest version from the **[Releases page](https://github.com/btx-007/Sil
   administrator rights) into `%LOCALAPPDATA%\Programs\Silverazo` and adds Start menu entries for Silverazo and
   "PhotoCraft (Silverazo linked)". It also adds Silverazo to the **Open with** menu of JPEG, PNG and TIFF files
   (it never becomes the default program). A newer MSI replaces the older version; uninstall in Settings › Apps,
-  which removes all of the above. Versions up to 0.2.0 are not signed, so Windows may say the publisher is
+  which removes all of the above. The releases are not signed yet, so Windows may say the publisher is
   unknown: choose **More info › Run anyway**. See the [code signing policy](#code-signing-policy).
 - **macOS / Linux:** `Silverazo-<version>-macos.zip` and `silverazo-<version>-linux-x64.tar.gz` are built
   automatically but have not been tried yet.
