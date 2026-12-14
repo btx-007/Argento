@@ -949,8 +949,34 @@ pub fn filters(ui: &mut Ui, s: &mut Settings, input: &PanelIn, out: &mut PanelOu
             e
         },
     );
+
+    add_filter_menu(ui, s, out);
 }
 
+/// "+ Add filter" under the filters: brings back a filter removed with its ✕ (the same list as Filters
+/// in the left panel). Shown only while at least one filter is missing.
+fn add_filter_menu(ui: &mut Ui, s: &mut Settings, out: &mut PanelOut) {
+    let missing: Vec<crate::left::FilterEntry> = crate::left::FILTERS
+        .iter()
+        .copied()
+        .filter(|(_, present, _)| !present(s))
+        .collect();
+    if missing.is_empty() {
+        return;
+    }
+    ui.menu_button(format!("+ {}", tr("panel.add_filter")), |ui| {
+        for (key, _, add) in missing {
+            if ui.button(tr(key)).clicked() {
+                add(s);
+                out.edit.changed = true;
+                out.edit.committed = true;
+                ui.close();
+            }
+        }
+    })
+    .response
+    .on_hover_text(tr("panel.add_filter_hint"));
+}
 /// Four buttons around a square choose the edge the sliders edit.
 fn edge_selector(ui: &mut Ui, sel: &mut EdgeSide, edges: &[BurnEdge; 4]) {
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 70.0), Sense::hover());

@@ -247,10 +247,10 @@ pub struct LeftIn<'a> {
 
 // ---- filters and looks ------------------------------------------------------------------------
 
-/// The 9 filters (key, check, add).
-type FilterEntry = (&'static str, fn(&Settings) -> bool, fn(&mut Settings));
+/// The 9 filters (key, check, add). Also used by the right panel's "+ Add filter" menu.
+pub(crate) type FilterEntry = (&'static str, fn(&Settings) -> bool, fn(&mut Settings));
 
-const FILTERS: [FilterEntry; 9] = [
+pub(crate) const FILTERS: [FilterEntry; 9] = [
     (
         "filter.color_filter",
         |s| s.color_filter.present,
