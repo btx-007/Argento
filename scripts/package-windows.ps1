@@ -1,6 +1,6 @@
-# Builds the per-user Windows installer dist\Argento-<version>-x64.msi (BUILD_PLAN §12, Phase 10).
+# Builds the per-user Windows installer dist\Silverazo-<version>-x64.msi (BUILD_PLAN §12, Phase 10).
 # Needs the WiX Toolset 3 (candle.exe, light.exe): pass its bin folder with -WixBin, or set the WIX
-# environment variable to the WiX folder (GitHub's Windows runners do). See packaging/windows/argento.wxs.
+# environment variable to the WiX folder (GitHub's Windows runners do). See packaging/windows/silverazo.wxs.
 param([string]$WixBin = "")
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "..")
@@ -17,21 +17,21 @@ $version = (Select-String -Path Cargo.toml -Pattern '^version = "([0-9.]+)"' | S
 
 # "Continue" around cargo: it writes progress to stderr. Failures are caught by the exit codes.
 $ErrorActionPreference = "Continue"
-cargo build --release -p argento-app -p argento-launch -p argento-cli
+cargo build --release -p silverazo-app -p silverazo-launch -p silverazo-cli
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-cargo build --release -p argento-filter --target wasm32-unknown-unknown
+cargo build --release -p silverazo-filter --target wasm32-unknown-unknown
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $ErrorActionPreference = "Stop"
 if (-not (Test-Path docs\user-guide.html)) { throw "docs\user-guide.html is missing" }
 
 $obj = Join-Path $root "target\wix"
 New-Item -ItemType Directory -Force $obj, dist | Out-Null
-$wasm = Join-Path $root "target\wasm32-unknown-unknown\release\argento_filter.wasm"
+$wasm = Join-Path $root "target\wasm32-unknown-unknown\release\silverazo_filter.wasm"
 & $candle -nologo -arch x64 -ext WixUIExtension `
     "-dVersion=$version" "-dRepoDir=$root" "-dBinDir=$root\target\release" "-dWasm=$wasm" `
-    -out "$obj\" packaging\windows\argento.wxs
+    -out "$obj\" packaging\windows\silverazo.wxs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$msi = Join-Path $root "dist\Argento-$version-x64.msi"
-& $light -nologo -ext WixUIExtension -cultures:en-us -out $msi "$obj\argento.wixobj"
+$msi = Join-Path $root "dist\Silverazo-$version-x64.msi"
+& $light -nologo -ext WixUIExtension -cultures:en-us -out $msi "$obj\silverazo.wixobj"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Output "built $msi"

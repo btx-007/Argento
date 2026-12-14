@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Silverazo per-user installer (WiX Toolset 3). Built by scripts/package-windows.ps1 (BUILD_PLAN §12, Phase 10).
+
+  * Installs for the current user only into %LOCALAPPDATA%\Programs\Silverazo: no administrator prompt.
+  * Start menu: "Silverazo" and "PhotoCraft (Silverazo linked)" (runs silverazo-launch.exe).
+  * "Open with" entry for JPEG, PNG and TIFF. Silverazo never becomes the default program for these types.
+  * The PhotoCraft filter plug-in goes to <install dir>\plugins. PhotoCraft's settings are not touched:
+    the user guide explains how to point Preferences > Plug-ins > Additional Plug-ins Folder there.
+  * Per-user components need an HKCU registry value as key path and RemoveFolder entries (ICE38/ICE64).
+
+  Variables (candle -d): Version, RepoDir (repository root), BinDir (target\release), Wasm (plug-in file).
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Silverazo" Language="1033" Version="$(var.Version)" Manufacturer="Silverazo"
+           UpgradeCode="f77ec468-9e3c-4f5c-9dc7-d9e6e607af03">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             Platform="x64" Description="Silverazo black-and-white photo editor" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Silverazo is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="SilverazoIcon" SourceFile="$(var.RepoDir)\packaging\icons\silverazo.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SilverazoIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/btx-007/Silverazo" />
+
+    <UIRef Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoDir)\packaging\windows\License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Start Silverazo from the Start menu. To edit PhotoCraft images, use &quot;PhotoCraft (Silverazo linked)&quot; and press Ctrl+Alt+A." />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsDir" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="Silverazo">
+            <Directory Id="DocsDir" Name="docs" />
+            <Directory Id="PluginsDir" Name="plugins" />
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="AppFiles" Guid="7577f023-229e-4453-a978-7794424313d7" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Silverazo\Install" Name="Dir" Type="string" Value="[INSTALLDIR]" KeyPath="yes" />
+        <File Id="SilverazoExe" Name="silverazo.exe" Source="$(var.BinDir)\silverazo.exe" />
+        <File Id="LaunchExe" Name="silverazo-launch.exe" Source="$(var.BinDir)\silverazo-launch.exe" />
+        <File Id="CliExe" Name="silverazo-cli.exe" Source="$(var.BinDir)\silverazo-cli.exe" />
+        <File Id="IconFile" Name="silverazo.ico" Source="$(var.RepoDir)\packaging\icons\silverazo.ico" />
+        <File Id="LicenseFile" Name="LICENSE.txt" Source="$(var.RepoDir)\LICENSE" />
+        <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+        <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DocsDir">
+      <Component Id="Docs" Guid="3396aeec-5d8a-43f3-86e3-cfea5a11f799" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Silverazo\Install" Name="Docs" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="UserGuide" Name="user-guide.html" Source="$(var.RepoDir)\docs\user-guide.html" />
+        <RemoveFolder Id="RemoveDocsDir" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="PluginsDir">
+      <Component Id="Plugin" Guid="5d0b3a6e-6f0c-4a52-9d1e-2b8f1c7e4a90" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Silverazo\Install" Name="Plugin" Type="integer" Value="1" KeyPath="yes" />
+        <File Id="PluginWasm" Name="silverazo_filter.wasm" Source="$(var.Wasm)" />
+        <RemoveFolder Id="RemovePluginsDir" On="uninstall" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="ProgramMenuFolder">
+      <Component Id="Shortcuts" Guid="9b6f2c41-8e3d-4f7a-a5c2-6d1e0f3b8c27" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Silverazo\Install" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes" />
+        <Shortcut Id="SilverazoShortcut" Name="Silverazo" Description="Black-and-white photo editor"
+                  Target="[INSTALLDIR]silverazo.exe" WorkingDirectory="INSTALLDIR" Icon="SilverazoIcon" />
+        <Shortcut Id="LinkedShortcut" Name="PhotoCraft (Silverazo linked)"
+                  Description="Starts PhotoCraft linked to Silverazo (Ctrl+Alt+A edits the current image)"
+                  Target="[INSTALLDIR]silverazo-launch.exe" WorkingDirectory="INSTALLDIR" Icon="SilverazoIcon" />
+        <Shortcut Id="GuideShortcut" Name="Silverazo User Guide" Target="[INSTALLDIR]docs\user-guide.html" />
+      </Component>
+    </DirectoryRef>
+
+    <!-- "Open with" only: a ProgID listed under each type's OpenWithProgids, never the type's default. -->
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="OpenWith" Guid="e2a7c9d4-1b3f-4c8e-9a6d-7f0b2e5c3a18" Win64="yes">
+        <RegistryValue Root="HKCU" Key="Software\Classes\Silverazo.Image" Type="string" Value="Image (Silverazo)" KeyPath="yes" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Silverazo.Image\DefaultIcon" Type="string" Value="[INSTALLDIR]silverazo.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Silverazo.Image\shell\open" Name="FriendlyAppName" Type="string" Value="Silverazo" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Silverazo.Image\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]silverazo.exe&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe" Name="FriendlyAppName" Type="string" Value="Silverazo" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]silverazo.exe&quot; &quot;%1&quot;" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe\SupportedTypes" Name=".jpg" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe\SupportedTypes" Name=".jpeg" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe\SupportedTypes" Name=".png" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe\SupportedTypes" Name=".tif" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\silverazo.exe\SupportedTypes" Name=".tiff" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.jpg\OpenWithProgids" Name="Silverazo.Image" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.jpeg\OpenWithProgids" Name="Silverazo.Image" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.png\OpenWithProgids" Name="Silverazo.Image" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.tif\OpenWithProgids" Name="Silverazo.Image" Type="string" Value="" />
+        <RegistryValue Root="HKCU" Key="Software\Classes\.tiff\OpenWithProgids" Name="Silverazo.Image" Type="string" Value="" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="Main" Title="Silverazo" Level="1">
+      <ComponentRef Id="AppFiles" />
+      <ComponentRef Id="Docs" />
+      <ComponentRef Id="Plugin" />
+      <ComponentRef Id="Shortcuts" />
+      <ComponentRef Id="OpenWith" />
+    </Feature>
+  </Product>
+</Wix>

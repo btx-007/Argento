@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo build -p argento-core --no-default-features --target wasm32-unknown-unknown
+cargo build -p silverazo-core --no-default-features --target wasm32-unknown-unknown

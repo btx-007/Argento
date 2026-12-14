@@ -160,109 +160,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "argento-ai"
-version = "0.1.6"
-dependencies = [
- "anyhow",
- "candle-core",
- "candle-nn",
- "candle-transformers",
- "image",
- "sha2",
- "ureq",
-]
-
-[[package]]
-name = "argento-app"
-version = "0.1.6"
-dependencies = [
- "anyhow",
- "arboard",
- "argento-ai",
- "argento-core",
- "argento-io",
- "argento-photocraft",
- "chrono",
- "crossbeam-channel",
- "directories",
- "eframe",
- "egui",
- "global-hotkey",
- "image",
- "kamadak-exif",
- "raw-window-handle",
- "rfd",
- "serde",
- "serde_json",
- "tray-icon",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "argento-cli"
-version = "0.1.6"
-dependencies = [
- "anyhow",
- "argento-core",
- "argento-io",
- "clap",
- "serde_json",
-]
-
-[[package]]
-name = "argento-core"
-version = "0.1.6"
-dependencies = [
- "libm",
- "rayon",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "argento-filter"
-version = "0.1.6"
-dependencies = [
- "argento-core",
- "serde",
- "serde_json",
- "wasmi",
-]
-
-[[package]]
-name = "argento-io"
-version = "0.1.6"
-dependencies = [
- "anyhow",
- "argento-core",
- "image",
- "tiff",
-]
-
-[[package]]
-name = "argento-launch"
-version = "0.1.6"
-dependencies = [
- "anyhow",
- "argento-photocraft",
-]
-
-[[package]]
-name = "argento-photocraft"
-version = "0.1.6"
-dependencies = [
- "anyhow",
- "argento-core",
- "argento-io",
- "directories",
- "hex",
- "serde",
- "serde_json",
- "sha2",
- "windows-sys 0.61.2",
-]
-
-[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3900,6 +3797,109 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
+name = "silverazo-ai"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "candle-core",
+ "candle-nn",
+ "candle-transformers",
+ "image",
+ "sha2",
+ "ureq",
+]
+
+[[package]]
+name = "silverazo-app"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "chrono",
+ "crossbeam-channel",
+ "directories",
+ "eframe",
+ "egui",
+ "global-hotkey",
+ "image",
+ "kamadak-exif",
+ "raw-window-handle",
+ "rfd",
+ "serde",
+ "serde_json",
+ "silverazo-ai",
+ "silverazo-core",
+ "silverazo-io",
+ "silverazo-photocraft",
+ "tray-icon",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "silverazo-cli"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde_json",
+ "silverazo-core",
+ "silverazo-io",
+]
+
+[[package]]
+name = "silverazo-core"
+version = "0.2.0"
+dependencies = [
+ "libm",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "silverazo-filter"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "silverazo-core",
+ "wasmi",
+]
+
+[[package]]
+name = "silverazo-io"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "image",
+ "silverazo-core",
+ "tiff",
+]
+
+[[package]]
+name = "silverazo-launch"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "silverazo-photocraft",
+]
+
+[[package]]
+name = "silverazo-photocraft"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "directories",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "silverazo-core",
+ "silverazo-io",
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "simd-adler32"

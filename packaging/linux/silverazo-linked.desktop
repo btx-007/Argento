@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=PhotoCraft (Silverazo linked)
+Comment=Starts PhotoCraft linked to Silverazo; Ctrl+Alt+A edits the current image
+Exec=silverazo-launch
+Icon=silverazo
+Terminal=false
+Categories=Graphics;Photography;

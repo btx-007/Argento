@@ -3,7 +3,7 @@
 What has been built so far, the decisions behind it, and what we learned on the way. For the full
 specification see `BUILD_PLAN.md`; for the details of each topic follow the links.
 
-Written 2026-12-13, at version 0.1.6, just before the planned rename from **Argento** to **Silverazo**.
+Written 2026-12-13, at version 0.1.6, just before the rename from **Argento** to **Silverazo** (done 2026-12-14, version 0.2.0).
 
 ## The idea
 
@@ -22,25 +22,26 @@ Recommendation: shared, so a fix is made once.
 | Date | Version | What happened |
 |---|---|---|
 | 2026-12-10 | – | **Pilot** (`PILOT.md`): small high-contrast B&W app to prove the stack and the PhotoCraft link. Build tools installed (MSVC Build Tools; the GNU toolchain is blocked by Windows). Lessons in `docs/pilot-lessons.md`. |
-| 2026-12-10/11 | – | **Phases 0–7**: engine `argento-core` (film types, filters, tones, grain, toning, vignette, borders, 50+ presets), CLI, editor window, presets/history/snapshots, local adjustments (control points, lines, polygons, masks), files and standalone workflow. Git and GitHub set up; repo `btx-007/Argento` (public, SHA-256). |
+| 2026-12-10/11 | – | **Phases 0–7**: engine `silverazo-core` (film types, filters, tones, grain, toning, vignette, borders, 50+ presets), CLI, editor window, presets/history/snapshots, local adjustments (control points, lines, polygons, masks), files and standalone workflow. Git and GitHub set up; repo `btx-007/Argento`, later renamed `btx-007/Silverazo` (public, SHA-256). |
 | 2026-12-11 | – | **Phase 8** PhotoCraft link (global hotkey Ctrl+Alt+A, Apply as a new layer, tray icon, mock tests, CI). **Phase 9** WASM filter plug-in for inside PhotoCraft. **Phase 10** installers (Windows MSI per user, macOS app, Linux tar.gz) and the user guide. |
 | 2026-12-11/12 | 0.1.0 | **Phase 11** AI masks: Object and Area Selection (MobileSAM) and Depth Mask (Depth Anything V2 Small), on the CPU with candle, models downloaded once on first use. "Add or remove parts" to refine a selection. |
 | 2026-12-12 | 0.1.1–0.1.2 | LightCraft → PhotoCraft: the launcher accepts photos, so LightCraft's "Edit in PhotoCraft" reaches the linked PhotoCraft instead of a second, unlinked one. |
-| 2026-12-12 | 0.1.3–0.1.4 | Launch log (`launch.log`). Fixed Argento opening at 77 × 100 pixels (an old saved window size) and the crash on Ctrl+Alt+A that the tiny window caused. |
-| 2026-12-12 | 0.1.5 | Fixed Ctrl+S in PhotoCraft asking for a location: the linked PhotoCraft may now write to drive C:. Full round trip LightCraft → PhotoCraft → Argento → PhotoCraft → Ctrl+S → LightCraft confirmed by the user. **First public release** `v0.1.5` on GitHub Releases. |
-| 2026-12-12 | 0.1.6 (local) | A newly opened image no longer inherits the previous image's local adjustments. Committed, not yet pushed or installed (user is testing further). |
+| 2026-12-12 | 0.1.3–0.1.4 | Launch log (`launch.log`). Fixed Silverazo opening at 77 × 100 pixels (an old saved window size) and the crash on Ctrl+Alt+A that the tiny window caused. |
+| 2026-12-12 | 0.1.5 | Fixed Ctrl+S in PhotoCraft asking for a location: the linked PhotoCraft may now write to drive C:. Full round trip LightCraft → PhotoCraft → Silverazo → PhotoCraft → Ctrl+S → LightCraft confirmed by the user. **First public release** `v0.1.5` on GitHub Releases. |
+| 2026-12-13 | 0.1.6 | A newly opened image no longer inherits the previous image's local adjustments. Enter and Esc work in every dialog. Released and installed. |
+| 2026-12-14 | 0.2.0 | **Renamed Argento → Silverazo** everywhere (programs, crates, plug-in, texts, installer, GitHub repo). Settings, library, link file and AI models move from the old folders on first start. Quick Export suffix `_ARG` → `_SLZ`. Sample photos replaced by the user's own photo (`samples/photo/milestone.jpg`); all samples and guide screenshots re-made from it. |
 
 ## Decisions (and why)
 
 - **PhotoCraft plug-ins cannot start programs** (WASM, no imports). So the editor is a separate program, linked
   through PhotoCraft's control channel, plus a separate filter plug-in for inside PhotoCraft.
 - **Separate editor with its own live preview**, because PhotoCraft's plug-in dialogs don't update the preview live.
-- **GUI with egui/eframe; one engine crate** (`argento-core`) that also builds for WebAssembly.
+- **GUI with egui/eframe; one engine crate** (`silverazo-core`) that also builds for WebAssembly.
 - **Installer per user** (no admin rights), "Open with" entry only, never the default program. macOS and Linux
   packages are built by GitHub but untested.
 - **AI masks first**, GPU only if the editor feels slow. Models are downloaded on first use (installer stays ~10 MB).
 - **Linked PhotoCraft may write to the whole drive C:** (user's choice, 2026-12-12). PhotoCraft keeps a photo's file
-  only when the photo lies inside its single write folder; Argento's exchange folder and the photos share only the drive.
+  only when the photo lies inside its single write folder; Silverazo's exchange folder and the photos share only the drive.
 - **Releases**: a version tag (`v0.1.5`, …) makes GitHub publish the installers on the Releases page. Each push and
   each release needs the user's OK. The installer is unsigned (Windows shows "unknown publisher").
 
@@ -67,14 +68,14 @@ Details and test tables: `docs/photocraft-api-findings.md`.
 
 - Checks after every task: `scripts\check.ps1`. Commits: `phase N: <task>`. Push only with the user's OK.
 - Bump the workspace version before each install: an MSI with the same version doesn't replace the installed one.
-- `argento-launch` writes `%APPDATA%\argento\Argento\config\launch.log` (photo, PhotoCraft tabs, whether each has its file).
+- `silverazo-launch` writes `%APPDATA%\silverazo\Silverazo\config\launch.log` (photo, PhotoCraft tabs, whether each has its file).
 - Measurements and formula notes per phase: `docs/tuning.md`.
 
 ## Open points
 
-- Push and install 0.1.6 (after the user's tests).
-- Rename to Silverazo (planned 2026-12-13): code, programs, plug-in, texts, installer, data migration, GitHub repo
-  rename (user's OK). Afterwards the user updates LightCraft's editor path and PhotoCraft's plug-ins folder.
+- After installing Silverazo 0.2.0, the user points LightCraft's editor path and PhotoCraft's additional plug-ins
+  folder at `%LOCALAPPDATA%\Programs\Silverazo`.
+- The old sample images (stock photos) are still in the git history before 0.2.0.
 - Photos on drives other than C: still lose their file in the linked PhotoCraft (save by hand).
 - GPU pipeline: only if the editor feels slow. Signing the installer: only if the warning becomes a problem.
 - Colorazo and Dynamazo: decide shared repository vs copies when Colorazo starts.

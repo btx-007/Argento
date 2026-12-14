@@ -1,5 +1,5 @@
 # Same checks as scripts/check.ps1 (AGENTS.md rule 2), on every push and pull request.
-# The PhotoCraft link is tested against the mock server in crates/argento-photocraft/tests (no PhotoCraft needed).
+# The PhotoCraft link is tested against the mock server in crates/silverazo-photocraft/tests (no PhotoCraft needed).
 name: CI
 
 on:
@@ -30,4 +30,4 @@ jobs:
       - name: Tests (engine, files, app, PhotoCraft mock)
         run: cargo test --workspace
       - name: Engine builds for wasm (no_std + alloc)
-        run: cargo build -p argento-core --no-default-features --target wasm32-unknown-unknown --release
+        run: cargo build -p silverazo-core --no-default-features --target wasm32-unknown-unknown --release

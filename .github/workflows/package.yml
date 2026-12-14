@@ -1,7 +1,7 @@
 # Installers and packages (BUILD_PLAN §12, Phase 10): Windows MSI, macOS .app (zip), Linux tar.gz.
 # Runs on pushes to main and by hand; the packages are uploaded as workflow artifacts.
 # A pushed version tag (v0.1.5, ...) also publishes them as a GitHub Release, a plain download page:
-# https://github.com/btx-007/Argento/releases/latest
+# https://github.com/btx-007/Silverazo/releases/latest
 name: Package
 
 on:
@@ -44,7 +44,7 @@ jobs:
         run: ./scripts/package-windows.ps1 -WixBin $env:WIXBIN
       - uses: actions/upload-artifact@v4
         with:
-          name: argento-windows-msi
+          name: silverazo-windows-msi
           path: dist/*.msi
 
   macos:
@@ -67,7 +67,7 @@ jobs:
         run: bash scripts/package-macos.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: argento-macos-app
+          name: silverazo-macos-app
           path: dist/*.zip
 
   linux:
@@ -93,7 +93,7 @@ jobs:
         run: bash scripts/package-linux.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: argento-linux-tar
+          name: silverazo-linux-tar
           path: dist/*.tar.gz
 
   release:
@@ -119,5 +119,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" packages/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Argento ${GITHUB_REF_NAME#v}" \
+            --title "Silverazo ${GITHUB_REF_NAME#v}" \
             --notes "Windows: download the .msi and double-click it (installs for your user, no admin rights). Windows may warn that the publisher is unknown, because the installer is not signed: choose More info, then Run anyway. macOS and Linux packages are built automatically but untested."

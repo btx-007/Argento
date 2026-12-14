@@ -5,7 +5,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Argento — User Guide</title>
+<title>Silverazo — User Guide</title>
 <style>
   :root { color-scheme: light dark; --fg: #1d1d1f; --bg: #fafafa; --muted: #5f6368; --rule: #d9d9de; --accent: #0b6aa2; --key: #eceff3; }
   @media (prefers-color-scheme: dark) { :root { --fg: #e8e8ea; --bg: #1b1c1f; --muted: #a0a3a8; --rule: #34363b; --accent: #5fb0e4; --key: #2c2f35; } }
@@ -30,7 +30,7 @@
 </head>
 <body>
 <main>
-<h1>Argento</h1>
+<h1>Silverazo</h1>
 <p class="lead">A black-and-white photo editor with a live preview and a link to PhotoCraft. This guide covers the essentials.</p>
 
 <nav>
@@ -46,23 +46,25 @@
   <li><a href="#plugin">The PhotoCraft filter plug-in</a></li>
   <li><a href="#keys">Keyboard shortcuts</a></li>
   <li><a href="#help">Troubleshooting</a></li>
-  <li><a href="#remove">Removing Argento</a></li>
+  <li><a href="#remove">Removing Silverazo</a></li>
 </ol>
 </nav>
 
 <h2 id="start">1. Getting started</h2>
-<p>Download the newest <code>Argento-…-x64.msi</code> from the <a href="https://github.com/btx-007/Argento/releases/latest">Releases page</a> and double-click it. It installs for your user only, without administrator rights; a newer version replaces the older one. The installer is not signed, so Windows may say the publisher is unknown: choose <b>More info › Run anyway</b>.</p>
+<p>Download the newest <code>Silverazo-…-x64.msi</code> from the <a href="https://github.com/btx-007/Silverazo/releases/latest">Releases page</a> and double-click it. It installs for your user only, without administrator rights; a newer version replaces the older one. The installer is not signed, so Windows may say the publisher is unknown: choose <b>More info › Run anyway</b>.</p>
 <p>The installer adds three entries to the Start menu:</p>
 <ul>
-  <li><b>Argento</b> — the editor on its own. Open a photo with <b>File › Open…</b>, drag it onto the window, or right-click a JPEG, PNG or TIFF file in Explorer and choose <b>Open with › Argento</b>.</li>
-  <li><b>PhotoCraft (Argento linked)</b> — starts PhotoCraft together with Argento so you can send images back and forth (<a href="#photocraft">section 8</a>).</li>
-  <li><b>Argento User Guide</b> — this page.</li>
+  <li><b>Silverazo</b> — the editor on its own. Open a photo with <b>File › Open…</b>, drag it onto the window, or right-click a JPEG, PNG or TIFF file in Explorer and choose <b>Open with › Silverazo</b>.</li>
+  <li><b>PhotoCraft (Silverazo linked)</b> — starts PhotoCraft together with Silverazo so you can send images back and forth (<a href="#photocraft">section 8</a>).</li>
+  <li><b>Silverazo User Guide</b> — this page.</li>
 </ul>
-<p>Argento never becomes the default program for your photos; double-clicking a photo still opens whatever opened it before.</p>
+<p>Silverazo never becomes the default program for your photos; double-clicking a photo still opens whatever opened it before.</p>
+<h3>Coming from Argento</h3>
+<p>Up to version 0.1.6 the program was called <b>Argento</b>. Installing Silverazo replaces it, and on the first start your preferences, presets, Last Edits and AI models move to the Silverazo folder by themselves. Two settings outside Silverazo still point at the old folder: change LightCraft's PhotoCraft location (<a href="#photocraft">section 8</a>) and PhotoCraft's additional plug-ins folder (<a href="#plugin">section 9</a>) to the <code>Programs\Silverazo</code> paths given there.</p>
 
 <h2 id="editor">2. The editor window</h2>
 <figure>
-  <img src="guide-img/editor.jpg" alt="The Argento editor: presets on the left, the image in the middle, adjustments on the right">
+  <img src="guide-img/editor.jpg" alt="The Silverazo editor: presets on the left, the image in the middle, adjustments on the right">
   <figcaption>Presets on the left, the image in the middle (here in Split view: colour original left, black-and-white result right), the loupe, histogram and adjustments on the right.</figcaption>
 </figure>
 <ul>
@@ -101,12 +103,12 @@
 <h3>AI selections</h3>
 <p>Three tools in the <b>Add</b> menu use small AI models that run on your computer:</p>
 <ul>
-  <li><b>Object Selection AI</b> — click a person, an animal or a thing, and Argento selects exactly that.</li>
-  <li><b>Area Selection AI</b> — click a sky, a wall or a lawn, and Argento selects the whole area.</li>
+  <li><b>Object Selection AI</b> — click a person, an animal or a thing, and Silverazo selects exactly that.</li>
+  <li><b>Area Selection AI</b> — click a sky, a wall or a lawn, and Silverazo selects the whole area.</li>
   <li><b>Depth Mask AI</b> — selects by distance from the camera. Drag the handles between <i>Far</i> and <i>Near</i>, or click the image to pick the distance under the pointer, for example to darken or soften a background.</li>
 </ul>
 <p>While Object or Area Selection is on, every further click adds to the selection and <kbd>Alt</kbd>+click takes a part away (a red “−” marks it). The mask overlay shows the result after each click. <b>Feather</b> softens the edge. <kbd>Esc</kbd> ends the tool. To change a selection later, select it (click its marker or its row) and press <b>Add or remove parts</b> under its settings.</p>
-<p>The first time you use an AI tool, Argento asks before downloading its model once (41 MB for the selections, 99 MB for depth). Preparing a new photo takes a few seconds; after that each click takes a fraction of a second. The masks are saved with <b>Save and edit later</b>.</p>
+<p>The first time you use an AI tool, Silverazo asks before downloading its model once (41 MB for the selections, 99 MB for depth). Preparing a new photo takes a few seconds; after that each click takes a fraction of a second. The masks are saved with <b>Save and edit later</b>.</p>
 
 <h2 id="compare">6. Comparing, history and snapshots</h2>
 <ul>
@@ -119,34 +121,34 @@
 <h2 id="files">7. Saving and exporting</h2>
 <ul>
   <li><b>Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes the result over the file, in the same format. <b>Save as…</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) asks for a new name.</li>
-  <li><b>Save and edit later</b> saves a TIFF that also keeps the original and all settings. Opening it again in Argento lets you continue where you left off; other programs just see the black-and-white image.</li>
-  <li><b>Quick Export</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>) writes a copy next to the original with <code>_ARG</code> added to the name.</li>
+  <li><b>Save and edit later</b> saves a TIFF that also keeps the original and all settings. Opening it again in Silverazo lets you continue where you left off; other programs just see the black-and-white image.</li>
+  <li><b>Quick Export</b> (<kbd>Ctrl</kbd>+<kbd>E</kbd>) writes a copy next to the original with <code>_SLZ</code> added to the name.</li>
   <li>Several images can be open at once; the strip at the bottom switches between them, and <b>Save all</b> saves them all.</li>
 </ul>
 
 <h2 id="photocraft">8. Editing PhotoCraft images</h2>
 <ol>
-  <li>Start PhotoCraft with the <b>PhotoCraft (Argento linked)</b> shortcut. It opens PhotoCraft with its control link switched on, plus Argento.</li>
-  <li>In PhotoCraft, open a photo and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>. The image appears in Argento.</li>
-  <li>Adjust it, then press <b>Apply</b>. A new layer <i>Argento B&amp;W</i> appears in PhotoCraft above the active layer. One undo in PhotoCraft removes it again. <b>Cancel</b> in Argento changes nothing.</li>
+  <li>Start PhotoCraft with the <b>PhotoCraft (Silverazo linked)</b> shortcut. It opens PhotoCraft with its control link switched on, plus Silverazo.</li>
+  <li>In PhotoCraft, open a photo and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>. The image appears in Silverazo.</li>
+  <li>Adjust it, then press <b>Apply</b>. A new layer <i>Silverazo B&amp;W</i> appears in PhotoCraft above the active layer. One undo in PhotoCraft removes it again. <b>Cancel</b> in Silverazo changes nothing.</li>
 </ol>
-<p class="note">The link only works with a PhotoCraft started from that shortcut (or from <b>PhotoCraft › Start PhotoCraft linked</b> in Argento). A PhotoCraft started the usual way does not answer <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>.</p>
+<p class="note">The link only works with a PhotoCraft started from that shortcut (or from <b>PhotoCraft › Start PhotoCraft linked</b> in Silverazo). A PhotoCraft started the usual way does not answer <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>.</p>
 <h3>Coming from LightCraft (or another photo app)</h3>
-<p>Apps such as LightCraft start PhotoCraft the usual way, so their photos would land in a second, unlinked PhotoCraft. Point them at Argento's launcher instead: in LightCraft open <b>Settings › General › External Editing</b> and set the location of PhotoCraft to</p>
-<p><code>%LOCALAPPDATA%\Programs\Argento\argento-launch.exe</code></p>
-<p>From then on <b>Edit in PhotoCraft</b> opens the photo as a new tab in the linked PhotoCraft (starting it, with Argento, if it is not open yet). Saving in PhotoCraft (<kbd>Ctrl</kbd>+<kbd>S</kbd>) updates the copy in LightCraft. This works for photos on the drive that holds your user folder (usually C:): the linked PhotoCraft is allowed to save anywhere on that drive. For photos on other drives PhotoCraft asks where to save; pick the same file to update LightCraft's copy.</p>
-<p class="note">Each start of the launcher is recorded in <code>%APPDATA%\argento\Argento\config\launch.log</code> (which photo arrived, which PhotoCraft tabs are open and whether each has its file). It helps when a photo does not arrive as expected.</p>
-<p>With <b>Keep running in the notification area</b> (<b>File › Preferences… › PhotoCraft link</b>), closing Argento only hides it next to the clock, so the shortcut answers at once.</p>
+<p>Apps such as LightCraft start PhotoCraft the usual way, so their photos would land in a second, unlinked PhotoCraft. Point them at Silverazo's launcher instead: in LightCraft open <b>Settings › General › External Editing</b> and set the location of PhotoCraft to</p>
+<p><code>%LOCALAPPDATA%\Programs\Silverazo\silverazo-launch.exe</code></p>
+<p>From then on <b>Edit in PhotoCraft</b> opens the photo as a new tab in the linked PhotoCraft (starting it, with Silverazo, if it is not open yet). Saving in PhotoCraft (<kbd>Ctrl</kbd>+<kbd>S</kbd>) updates the copy in LightCraft. This works for photos on the drive that holds your user folder (usually C:): the linked PhotoCraft is allowed to save anywhere on that drive. For photos on other drives PhotoCraft asks where to save; pick the same file to update LightCraft's copy.</p>
+<p class="note">Each start of the launcher is recorded in <code>%APPDATA%\silverazo\Silverazo\config\launch.log</code> (which photo arrived, which PhotoCraft tabs are open and whether each has its file). It helps when a photo does not arrive as expected.</p>
+<p>With <b>Keep running in the notification area</b> (<b>File › Preferences… › PhotoCraft link</b>), closing Silverazo only hides it next to the clock, so the shortcut answers at once.</p>
 
 <h2 id="plugin">9. The PhotoCraft filter plug-in</h2>
-<p>Argento also comes as a filter inside PhotoCraft, <b>Filter › Plug-ins › Argento B&amp;W…</b>, for quick results without leaving PhotoCraft. Pick a look, then adjust strength, colour filter, brightness, contrast, structure, grain, toning and vignette.</p>
+<p>Silverazo also comes as a filter inside PhotoCraft, <b>Filter › Plug-ins › Silverazo B&amp;W…</b>, for quick results without leaving PhotoCraft. Pick a look, then adjust strength, colour filter, brightness, contrast, structure, grain, toning and vignette.</p>
 <figure>
-  <img src="guide-img/photocraft-filter.jpg" alt="The Argento B&amp;W dialog in PhotoCraft" style="max-width:420px">
+  <img src="guide-img/photocraft-filter.jpg" alt="The Silverazo B&amp;W dialog in PhotoCraft" style="max-width:420px">
   <figcaption>The plug-in's dialog in PhotoCraft.</figcaption>
 </figure>
 <p><b>To make PhotoCraft load it</b> (once): in PhotoCraft open <b>Preferences</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd>) › <b>Plug-ins</b>, tick <b>Use additional plugins folder</b> and enter</p>
-<p><code>%LOCALAPPDATA%\Programs\Argento\plugins</code></p>
-<p>(on most PCs <code>C:\Users\<i>your name</i>\AppData\Local\Programs\Argento\plugins</code>), press OK and restart PhotoCraft. <b>Filter › Plug-ins › Install Plug-in…</b> also works, but PhotoCraft forgets plug-ins installed that way when it restarts.</p>
+<p><code>%LOCALAPPDATA%\Programs\Silverazo\plugins</code></p>
+<p>(on most PCs <code>C:\Users\<i>your name</i>\AppData\Local\Programs\Silverazo\plugins</code>), press OK and restart PhotoCraft. <b>Filter › Plug-ins › Install Plug-in…</b> also works, but PhotoCraft forgets plug-ins installed that way when it restarts.</p>
 <p>The plug-in is a lighter version of the editor: no haze removal, dynamic brightness or local adjustments, and on very large images the widest soft-contrast blurs are a little smaller. PhotoCraft stops a filter after 60 seconds; the slowest looks take about 30 seconds on a 26-megapixel photo.</p>
 
 <h2 id="keys">10. Keyboard shortcuts</h2>
@@ -169,16 +171,16 @@
 
 <h2 id="help">11. Troubleshooting</h2>
 <h3><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd> does nothing</h3>
-<p>PhotoCraft was probably started without the link. Close it and start it with <b>PhotoCraft (Argento linked)</b>. If PhotoCraft is installed somewhere unusual, set the location of <code>photocraft.exe</code> in <b>File › Preferences… › PhotoCraft link</b>.</p>
+<p>PhotoCraft was probably started without the link. Close it and start it with <b>PhotoCraft (Silverazo linked)</b>. If PhotoCraft is installed somewhere unusual, set the location of <code>photocraft.exe</code> in <b>File › Preferences… › PhotoCraft link</b>.</p>
 <h3>The plug-in reports "exceeded its time budget"</h3>
 <p>The image is too large for PhotoCraft's 60-second limit with that look. Use the full editor (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>), which has no limit, or choose a look without grain.</p>
 <h3>Where are my settings?</h3>
-<p>Preferences, your presets and Last Edits are stored in <code>%APPDATA%\argento\Argento</code>. Removing Argento leaves them in place.</p>
+<p>Preferences, your presets and Last Edits are stored in <code>%APPDATA%\silverazo\Silverazo</code>. Removing Silverazo leaves them in place.</p>
 
-<h2 id="remove">12. Removing Argento</h2>
-<p>Open Windows <b>Settings › Apps › Installed apps</b>, find <b>Argento</b> and choose <b>Uninstall</b>. This removes the programs, the shortcuts and the <b>Open with</b> entry. If you pointed PhotoCraft's additional plug-ins folder at Argento, untick it in PhotoCraft's Preferences.</p>
+<h2 id="remove">12. Removing Silverazo</h2>
+<p>Open Windows <b>Settings › Apps › Installed apps</b>, find <b>Silverazo</b> and choose <b>Uninstall</b>. This removes the programs, the shortcuts and the <b>Open with</b> entry. If you pointed PhotoCraft's additional plug-ins folder at Silverazo, untick it in PhotoCraft's Preferences.</p>
 
-<p style="margin-top:48px;color:var(--muted);font-size:0.9rem">Argento is free software under the Apache License 2.0. It is an independent project, not affiliated with any maker of photo-editing software.</p>
+<p style="margin-top:48px;color:var(--muted);font-size:0.9rem">Silverazo is free software under the Apache License 2.0. It is an independent project, not affiliated with any maker of photo-editing software.</p>
 </main>
 </body>
 </html>

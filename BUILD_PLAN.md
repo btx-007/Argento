@@ -1,4 +1,4 @@
-# BUILD PLAN — "Argento": a Silver-Efex-style B&W editor in Rust + PhotoCraft link
+# BUILD PLAN — "Silverazo": a Silver-Efex-style B&W editor in Rust + PhotoCraft link
 
 Target executor: **OpenCode** (model: DeepSeek, possibly DeepSeek-Flash).
 Source of the feature list: *Nik Collection 9 User Guide* (Silver Efex chapter pp. 385–403 and the
@@ -7,7 +7,7 @@ Every feature in those pages is listed here; items we deliberately defer are mar
 
 > Naming: this is a clean-room re-implementation. Do **not** use the names "Nik", "DxO", "Silver Efex",
 > "U Point", "ClearView" or real film brand names anywhere in the UI, file names or assets. The product is
-> called **Argento**, the executable `argento(.exe)`. Internal code may mention the original only in comments
+> called **Silverazo**, the executable `silverazo(.exe)`. Internal code may mention the original only in comments
 > that cite the manual page.
 
 ---
@@ -17,8 +17,8 @@ Every feature in those pages is listed here; items we deliberately defer are mar
 1. Work **phase by phase** (section 12). Do not start a phase before the previous phase's acceptance checks pass.
 2. After every task: `cargo fmt --all`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace`. Fix all failures before moving on.
 3. Never invent PhotoCraft commands. Phase 0 probes the real API and writes `docs/photocraft-api-findings.md`; later phases must use only what that file confirms.
-4. All image math lives in `argento-core`. The GUI and the plugin never do their own pixel math.
-5. Every numeric parameter has its range and default in **one** place: `argento-core/src/settings.rs` (section 4). The GUI reads ranges from there.
+4. All image math lives in `silverazo-core`. The GUI and the plugin never do their own pixel math.
+5. Every numeric parameter has its range and default in **one** place: `silverazo-core/src/settings.rs` (section 4). The GUI reads ranges from there.
 6. Keep functions small; each filter is one module with a `pub fn apply(...)` and its own unit tests.
 7. When the plan gives a formula, implement exactly that formula first. Tune constants only in a later commit, with a note in `docs/tuning.md`.
 8. Commit after each finished task with a message `phase N: <task>`.
@@ -46,26 +46,26 @@ So the system is built from **three deliverables**:
 
 | # | Deliverable | What it does |
 |---|---|---|
-| A | `argento.exe` (desktop app, Rust + egui) | The full Silver-Efex-style editor. Works standalone (open/save TIFF/JPEG/PNG) **and** linked to PhotoCraft. |
-| B | PhotoCraft link (inside `argento.exe` + launcher) | Starts PhotoCraft with the control channel on, pulls the active document/layer into Argento and places the result back as a new layer. Global hotkey `Ctrl+Alt+A` = "edit current PhotoCraft image in Argento". |
-| C | `argento_filter.wasm` (PhotoCraft filter plug-in) | Appears under **Filter › Plug-ins › Argento B&W**. It applies any of the 64 built-in looks with a few sliders **inside** PhotoCraft, using the same `argento-core` engine compiled to wasm. It cannot open the app. |
+| A | `silverazo.exe` (desktop app, Rust + egui) | The full Silver-Efex-style editor. Works standalone (open/save TIFF/JPEG/PNG) **and** linked to PhotoCraft. |
+| B | PhotoCraft link (inside `silverazo.exe` + launcher) | Starts PhotoCraft with the control channel on, pulls the active document/layer into Silverazo and places the result back as a new layer. Global hotkey `Ctrl+Alt+A` = "edit current PhotoCraft image in Silverazo". |
+| C | `silverazo_filter.wasm` (PhotoCraft filter plug-in) | Appears under **Filter › Plug-ins › Silverazo B&W**. It applies any of the 64 built-in looks with a few sliders **inside** PhotoCraft, using the same `silverazo-core` engine compiled to wasm. It cannot open the app. |
 
 User-visible flow ("the plugin calls the exe"):
-1. User starts **"PhotoCraft (Argento linked)"** shortcut (created by the installer = launcher `argento-launch`), or presses *PhotoCraft › Start linked PhotoCraft* in Argento.
-2. In PhotoCraft, user presses **Ctrl+Alt+A** (global hotkey owned by Argento, running in the tray) → Argento fetches the active document and opens it.
-3. User edits with live preview → clicks **Apply** → result placed into PhotoCraft as a new layer "Argento B&W" above the active layer; Argento window hides back to tray.
+1. User starts **"PhotoCraft (Silverazo linked)"** shortcut (created by the installer = launcher `silverazo-launch`), or presses *PhotoCraft › Start linked PhotoCraft* in Silverazo.
+2. In PhotoCraft, user presses **Ctrl+Alt+A** (global hotkey owned by Silverazo, running in the tray) → Silverazo fetches the active document and opens it.
+3. User edits with live preview → clicks **Apply** → result placed into PhotoCraft as a new layer "Silverazo B&W" above the active layer; Silverazo window hides back to tray.
 4. **Cancel** → nothing changes in PhotoCraft.
 
 Fallbacks if Phase 0 shows a command is missing in the user's PhotoCraft 0.24.3:
-- *Fetch fallback:* user does Select All + Copy in PhotoCraft; Argento button **"Paste from clipboard"** (crate `arboard`).
-- *Return fallback:* Argento copies the result to the clipboard (`Apply` → "Copied – press Ctrl+V in PhotoCraft"), or opens it as a new document via `app.open`.
+- *Fetch fallback:* user does Select All + Copy in PhotoCraft; Silverazo button **"Paste from clipboard"** (crate `arboard`).
+- *Return fallback:* Silverazo copies the result to the clipboard (`Apply` → "Copied – press Ctrl+V in PhotoCraft"), or opens it as a new document via `app.open`.
 
 ---
 
 ## 2. Workspace layout
 
 ```
-argento/
+silverazo/
 ├─ Cargo.toml                 # [workspace], resolver = "2"
 ├─ AGENTS.md                  # short rules (copy of section 0)
 ├─ BUILD_PLAN.md              # this file
@@ -73,20 +73,20 @@ argento/
 │  ├─ photocraft-api-findings.md   # written in phase 0
 │  └─ tuning.md
 ├─ crates/
-│  ├─ argento-core/           # no_std + alloc capable; feature "std" (default) adds rayon
+│  ├─ silverazo-core/           # no_std + alloc capable; feature "std" (default) adds rayon
 │  │  └─ src/{lib.rs, image.rs, color.rs, settings.rs, pipeline.rs, blur.rs, noise.rs,
 │  │          filters/{bw.rs, film.rs, curves.rs, basic.rs, selective_tones.rs, haze.rs,
 │  │                   grain.rs, toning.rs, vignette.rs, burn_edges.rs, borders.rs,
 │  │                   colorize.rs},
 │  │          local/{mod.rs, point.rs, line.rs, polygon.rs, lum_mask.rs, color_mask.rs, field.rs},
 │  │          presets/{mod.rs, builtin.rs, films.rs, tonings.rs, vignettes.rs, burns.rs, borders.rs}}
-│  ├─ argento-io/             # TIFF 8/16 (+LZW), JPEG, PNG, EXIF read, ICC passthrough, sidecar/embedded settings
-│  ├─ argento-photocraft/     # control-channel client, launcher logic, path detection
-│  ├─ argento-app/            # eframe/egui GUI → binary "argento"
-│  ├─ argento-cli/            # binary "argento-cli": headless apply for tests & batch
-│  └─ argento-launch/         # tiny binary: start PhotoCraft linked + start argento in tray
+│  ├─ silverazo-io/             # TIFF 8/16 (+LZW), JPEG, PNG, EXIF read, ICC passthrough, sidecar/embedded settings
+│  ├─ silverazo-photocraft/     # control-channel client, launcher logic, path detection
+│  ├─ silverazo-app/            # eframe/egui GUI → binary "silverazo"
+│  ├─ silverazo-cli/            # binary "silverazo-cli": headless apply for tests & batch
+│  └─ silverazo-launch/         # tiny binary: start PhotoCraft linked + start silverazo in tray
 └─ plugins/
-   └─ argento-filter/         # cdylib, target wasm32-unknown-unknown, no imports
+   └─ silverazo-filter/         # cdylib, target wasm32-unknown-unknown, no imports
 ```
 
 ### Dependencies (pin latest stable versions at time of build)
@@ -99,7 +99,7 @@ argento/
 
 ---
 
-## 3. Image model and colour handling (argento-core)
+## 3. Image model and colour handling (silverazo-core)
 
 - `ImageF32 { w: u32, h: u32, data: Vec<[f32; 3]> }` linear-light sRGB/ Rec.709 primaries, 0..1.
 - `GrayF32 { w, h, data: Vec<f32> }` perceptual luminance **L in 0..1, gamma-encoded (sRGB transfer)**; all tone tools work on L.
@@ -397,7 +397,7 @@ Classic Portrait and Street presets are numbered 054–063.
 
 Preset JSON (also the export/import format, a few KB):
 ```json
-{ "format": "argento-preset", "version": 1, "id": "u-1a2b", "name": "My Look",
+{ "format": "silverazo-preset", "version": 1, "id": "u-1a2b", "name": "My Look",
   "categories": ["custom"], "include_local": true, "settings": { ...Settings... } }
 ```
 Built-ins are compiled in (`presets/builtin.rs`) from a compact table. Abbreviations: br brightness, ct contrast, sc soft contrast,
@@ -530,11 +530,11 @@ Import: from the "≡" menu in Custom/All/Personal → multi-file dialog → lan
 
 ### 9.1 Preferences window (p.25–33)
 - **General:** Background colour (Use last, White, Gray, Dark gray, Black); Preview mode (Use last, Single, Split, Side-by-side); Default zoom (Use last, Fit … 16x); Reference image (Original / Neutral B&W); TIFF compression (None / LZW); JPEG quality (default 80); Language; **Reset preferences**. Note under file options: "does not apply to Quick Export".
-- **Export (Quick Export):** Format TIFF 8/16-bit + None/LZW, or JPEG quality 0–100 (80); Destination: original image folder / custom folder (Browse). Files named `<name>_ARG.<ext>` (number suffix if exists).
+- **Export (Quick Export):** Format TIFF 8/16-bit + None/LZW, or JPEG quality 0–100 (80); Destination: original image folder / custom folder (Browse). Files named `<name>_SLZ.<ext>` (number suffix if exists).
 - **Workspace:** category library list with filter All/Built-in/Personal, eye (show/hide), star, ⋯ menu (hide, copy into personal, rename personal), padlock on built-ins. Changes apply immediately.
 - **Performance:** GPU acceleration checkbox (reserved, phase 11), Preview quality (Adaptive/Full/Lower). Applies at next launch.
-- **PhotoCraft link:** PhotoCraft executable path (auto-detected), control port (default 47878), exchange folder (default `<data dir>/Argento/exchange`), hotkey, "keep Argento in tray".
-- Save/Cancel buttons; stored as JSON in the OS config dir (`directories::ProjectDirs("org","argento","Argento")`).
+- **PhotoCraft link:** PhotoCraft executable path (auto-detected), control port (default 47878), exchange folder (default `<data dir>/Silverazo/exchange`), hotkey, "keep Silverazo in tray".
+- Save/Cancel buttons; stored as JSON in the OS config dir (`directories::ProjectDirs("org","silverazo","Silverazo")`).
 
 ### 9.2 Keyboard shortcuts
 | Key | Action |
@@ -561,7 +561,7 @@ Import: from the "≡" menu in Custom/All/Personal → multi-file dialog → lan
 ## 10. Files, standalone mode, non-destructive workflow (p.174–182)
 
 - Open: TIFF (8/16-bit RGB, LZW/none), JPEG, PNG. Grayscale input is promoted to RGB. Reject CMYK/Lab/32-bit with a clear message. Affinity `.af` = **[DEFERRED/out of scope]** (proprietary).
-- Launch with a file path argument (`argento image.tif`) = "Open with…" from Explorer/Finder; register the file associations in the installer.
+- Launch with a file path argument (`silverazo image.tif`) = "Open with…" from Explorer/Finder; register the file associations in the installer.
 - Save: overwrite in the same format (JPEG→JPEG, TIFF→TIFF), then close the image. Save As: TIFF/JPEG/PNG, choose name/location. Save All. Keep EXIF and ICC profile (copy through; if no ICC, tag sRGB).
 - Quick Export: as §9.1, keeps the editor open; toast with the file name.
 - **Save and edit later** (TIFF only): write the processed image as the main IFD, plus a second IFD with the original pixels and a private TIFF tag (65000, ASCII) holding the `Settings` JSON. On open, if the tag exists: ask "Continue editing?" → restore original + settings. JPEG input: offer to save as TIFF to use this.
@@ -572,7 +572,7 @@ Import: from the "≡" menu in Custom/All/Personal → multi-file dialog → lan
 ## 11. PhotoCraft integration
 
 ### 11.1 Phase 0 probe (must be done first, on the user's machine, PhotoCraft 0.24.3)
-Write `crates/argento-photocraft/examples/probe.rs`, which:
+Write `crates/silverazo-photocraft/examples/probe.rs`, which:
 1. Launches PhotoCraft with `--control 47878 --control-token-file <tmp>/pc.token --automation-read-root <ex> --automation-write-root <ex>`.
 2. Connects, authenticates (try `auth.challenge` + HMAC proof first; fall back to plain `auth {token}`).
 3. Calls and logs results of: `ui.inspect`, `engine.execute {command:"document.inspect"}`, `engine.execute {command:"layer.list"}`, and lists available commands (MCP has `command_list`; over control try `engine.execute {command:"command.list"}` or the documented equivalent).
@@ -580,32 +580,32 @@ Write `crates/argento-photocraft/examples/probe.rs`, which:
 5. Writes `docs/photocraft-api-findings.md`: exact command names, params, replies, errors, and which fetch/return route works.
 Also check `photocraft --help` and `photocraft-cli --help` output and record the version.
 
-### 11.2 Client (`argento-photocraft`)
+### 11.2 Client (`silverazo-photocraft`)
 - `PcClient::connect(port, token_file) -> Result<PcClient>`; JSON-lines over `TcpStream`, request ids increment; 30 s read timeout; 60 s reply deadline; reply `"timeout: not run"` → safe to resend once; `"timeout: no reply in 60s"` → re-inspect the document before retrying.
 - Line limit 1 MiB per request (so pixels always travel as **files** in the exchange folder, never inline).
 - `fetch_active() -> Result<FetchedImage { path, doc_id, layer_id, width, height, depth }>` using the route confirmed in phase 0. Export 16-bit TIFF when the document is 16-bit.
-- `send_back(path, mode)`: mode = NewLayer (default, name "Argento B&W", above the active layer) | NewDocument. One undo step in PhotoCraft.
+- `send_back(path, mode)`: mode = NewLayer (default, name "Silverazo B&W", above the active layer) | NewDocument. One undo step in PhotoCraft.
 - Clean up exchange files after a successful send (keep the last one for debugging, configurable).
-- Errors map to user messages: PhotoCraft not running linked → button "Start linked PhotoCraft"; auth failed → "token mismatch, restart via the Argento shortcut"; command refused → show the PhotoCraft error text.
+- Errors map to user messages: PhotoCraft not running linked → button "Start linked PhotoCraft"; auth failed → "token mismatch, restart via the Silverazo shortcut"; command refused → show the PhotoCraft error text.
 
-### 11.3 Launcher (`argento-launch`) and tray
+### 11.3 Launcher (`silverazo-launch`) and tray
 - Detect PhotoCraft: Windows `C:\Program Files\PhotoCraft\photocraft.exe` (also `%LOCALAPPDATA%\Programs\PhotoCraft\`), macOS `/Applications/PhotoCraft.app/Contents/MacOS/photocraft`, Linux `/usr/bin/photocraft`; else ask once and store.
 - Create token file in the config dir with restrictive permissions (Unix 0600, PhotoCraft refuses group/other-readable token files); create exchange dir.
-- Start PhotoCraft with the flags above; start `argento --tray` if not running (single-instance via a lock file + local socket; second launch forwards its args).
+- Start PhotoCraft with the flags above; start `silverazo --tray` if not running (single-instance via a lock file + local socket; second launch forwards its args).
 - If the port is busy (PhotoCraft exits with code 2), retry with port+1..+10 and store the chosen port.
-- Installer creates the shortcut **"PhotoCraft (Argento linked)"** that runs `argento-launch`.
-- Tray icon menu: Fetch from PhotoCraft, Open Argento, Preferences, Quit. Global hotkey from prefs (default Ctrl+Alt+A).
+- Installer creates the shortcut **"PhotoCraft (Silverazo linked)"** that runs `silverazo-launch`.
+- Tray icon menu: Fetch from PhotoCraft, Open Silverazo, Preferences, Quit. Global hotkey from prefs (default Ctrl+Alt+A).
 
-### 11.4 WASM filter plug-in (`plugins/argento-filter`)
+### 11.4 WASM filter plug-in (`plugins/silverazo-filter`)
 - `#![no_std]`, `extern crate alloc`, own bump/linked-list global allocator over a static arena; `panic = "abort"`; **no imports** (check with `wasm-objdump -x` or `wasmparser` in a test: import section must be empty).
-- `argento-core` compiled with `default-features = false` (no rayon, `libm` math).
+- `silverazo-core` compiled with `default-features = false` (no rayon, `libm` math).
 - Exports: `memory`, `pc_abi_version() -> 1`, `pc_manifest() -> i64` ((len<<32)|ptr to JSON ≤ 64 KiB), `pc_alloc(size) -> ptr`, `pc_filter(buf, buf_len, width, height, channels, format, params, params_len) -> i32`.
-- Manifest: `id "org.argento.bw"`, `name "Argento B&W"`, `kind "filter"`, `overlap 64`, `area "content"`, params:
+- Manifest: `id "org.silverazo.bw"`, `name "Silverazo B&W"`, `kind "filter"`, `overlap 64`, `area "content"`, params:
   `look` (choice, the 64 preset names, default "000 Neutral"), `strength` (number 0..100, 100), `brightness` (number −100..100, 0), `contrast` (−100..100, 0), `structure` (−100..100, 0), `color_filter` (choice Neutral/Red/Orange/Yellow/Green/Blue), `grain` (bool, false), `toning` (choice of toning presets), `vignette` (number −100..100, 0).
 - Pixels: interleaved little-endian f32 0..1, channels 1–4, `format = depth | alpha<<8 | mode<<16`; only process mode 3 (RGB) and 1 (Grayscale); preserve alpha; other modes → return error code 2.
 - Band processing: use `_image` (x, y, width, height, overlap, canvasWidth, canvasHeight) from the params JSON so vignette/burn/borders/grain use **canvas** coordinates; cap blur radii so `3σ ≤ overlap`; global stats (contrast pivot) use the fixed pivot 0.5 inside the plug-in (bands can't see the whole image).
 - Budget: host limit ≈ 50 M instructions per call + 4,000 per sample, 512 MiB memory, 60 s. Keep the "lite" pipeline under ~2,000 instructions/sample (skip haze removal and dynamic brightness in the plug-in; note this in the plug-in description).
-- Build: `cargo build -p argento-filter --release --target wasm32-unknown-unknown`, then copy to the PhotoCraft plug-ins folder (Edit › Preferences › Plug-ins › Additional Plug-ins Folder) or install via `plugin.install {path}`.
+- Build: `cargo build -p silverazo-filter --release --target wasm32-unknown-unknown`, then copy to the PhotoCraft plug-ins folder (Edit › Preferences › Plug-ins › Additional Plug-ins Folder) or install via `plugin.install {path}`.
 - Note for the user: the generated dialog's live preview is PhotoCraft's responsibility; earlier tests showed it may only update after Apply in 0.24.3, which is why the full editor is the exe.
 
 ---
@@ -618,9 +618,9 @@ Also check `photocraft --help` and `photocraft-cli --help` output and record the
 - ✅ `cargo test` passes on empty crates; findings file lists working fetch + return routes (or states that the clipboard fallback is needed).
 
 **Phase 1 — Core basics + CLI**
-- Image types, sRGB, HSV/Lab, blur, min-filter, guided filter, noise; `argento-io` TIFF/JPEG/PNG read/write with 16-bit, EXIF, ICC passthrough.
+- Image types, sRGB, HSV/Lab, blur, min-filter, guided filter, noise; `silverazo-io` TIFF/JPEG/PNG read/write with 16-bit, EXIF, ICC passthrough.
 - B&W conversion, colour filter, sensitivity, films, levels & curves (+ LUT).
-- `argento-cli apply --in a.tif --out b.tif [--preset "021 Dark Sky"] [--settings s.json]`.
+- `silverazo-cli apply --in a.tif --out b.tif [--preset "021 Dark Sky"] [--settings s.json]`.
 - ✅ Neutral = exact luma test; colour filter Red makes a pure red patch brighter and a cyan patch darker; 16-bit round trip loses < 1 LSB; curve with points (0,0),(1,1) is identity.
 
 **Phase 2 — Tone tools**
@@ -645,18 +645,18 @@ Also check `photocraft --help` and `photocraft-cli --help` output and record the
 
 **Phase 7 — Files & standalone workflow**
 - Open/Open Recent/Save/Save As/Save All/Quick Export, drag & drop, multi-image scroller, EXIF line, Save and edit later (TIFF), file-argument launch, single-instance forwarding.
-- ✅ "Edit later" TIFF reopens with original + settings; Save keeps format; Quick Export names `_ARG` with numbering.
+- ✅ "Edit later" TIFF reopens with original + settings; Save keeps format; Quick Export names `_SLZ` with numbering.
 
 **Phase 8 — PhotoCraft link**
-- `argento-photocraft` client, launcher, tray, global hotkey, linked-mode UI (Apply/Cancel), clipboard fallback.
-- ✅ With PhotoCraft 0.24.3: hotkey → image appears in Argento ≤ 3 s for 24 MP; Apply → new layer "Argento B&W" above the active layer, one undo step; Cancel changes nothing; mock-server integration tests in CI.
+- `silverazo-photocraft` client, launcher, tray, global hotkey, linked-mode UI (Apply/Cancel), clipboard fallback.
+- ✅ With PhotoCraft 0.24.3: hotkey → image appears in Silverazo ≤ 3 s for 24 MP; Apply → new layer "Silverazo B&W" above the active layer, one undo step; Cancel changes nothing; mock-server integration tests in CI.
 
 **Phase 9 — WASM filter plug-in**
 - Build no-import module, manifest, lite pipeline, band/canvas coordinates.
-- ✅ Import section empty (test); loads via `plugin.install`; output of plug-in == `argento-cli` lite pipeline within 1/255 on an 8-bit test image; tiled vs whole identical.
+- ✅ Import section empty (test); loads via `plugin.install`; output of plug-in == `silverazo-cli` lite pipeline within 1/255 on an 8-bit test image; tiled vs whole identical.
 
 **Phase 10 — Packaging**
-- Windows: `cargo-wix` MSI (argento.exe, argento-launch.exe, argento-cli.exe, plug-in .wasm copied to a plug-ins folder, shortcuts, file associations). macOS: `.app` bundle via `cargo-bundle`. Linux: tar.gz + .desktop.
+- Windows: `cargo-wix` MSI (silverazo.exe, silverazo-launch.exe, silverazo-cli.exe, plug-in .wasm copied to a plug-ins folder, shortcuts, file associations). macOS: `.app` bundle via `cargo-bundle`. Linux: tar.gz + .desktop.
 - User guide `docs/user-guide.html` (short, with screenshots) opened from Help.
 - ✅ Fresh-machine install → shortcut starts linked PhotoCraft → full round trip works.
 

@@ -1,0 +1,17 @@
+[package]
+name = "silverazo-cli"
+description = "Headless Silverazo: apply settings to image files (tests, batch, samples)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "silverazo-cli"
+path = "src/main.rs"
+
+[dependencies]
+silverazo-core = { workspace = true }
+silverazo-io = { workspace = true }
+anyhow = { workspace = true }
+serde_json = { workspace = true }
+clap = { version = "4", features = ["derive"] }

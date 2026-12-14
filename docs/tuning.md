@@ -2,7 +2,7 @@
 
 ## Performance (pilot)
 
-Measured 2026-12-10 on the user's PC (12 logical cores), release build, `argento-cli bench --megapixels 24 --runs 20`:
+Measured 2026-12-10 on the user's PC (12 logical cores), release build, `silverazo-cli bench --megapixels 24 --runs 20`:
 
 | What | Time |
 |---|---|
@@ -40,7 +40,7 @@ Interpretation choices:
 - **Defaults:** `Settings::default()` is now 000 Neutral (colour-filter strength 0, contrast 0) as in §4; the pilot
   look moved to `Settings::pilot()`. In the pilot app, double-clicking Strength/Contrast now resets to 0 (plan default).
 
-First visual check (samples/phase1_films_*.jpg): on low-saturation scenes several films (Pan 50/100/125, T-Grain)
+First visual check (the Phase 1 film sheets): on low-saturation scenes several films (Pan 50/100/125, T-Grain)
 look nearly identical; their differences are mostly grain, which arrives in Phase 3. Revisit after Phase 3.
 
 ## Phase 2 — Basic Adjustments, Selective Tones, Haze removal
@@ -120,7 +120,7 @@ is where that gets addressed.
 - **Adaptive preview:** while a slider is dragged the editor renders a 640 px proxy, then the 1600 px proxy
   250 ms after the last change. The worker caches the colour conversion and the toned image, so finishing
   sliders (grain, toning, vignette, edges, borders) only re-run the finishing pass.
-- **Drag speed, 24 MP image, 12 threads** (`argento-cli bench`):
+- **Drag speed, 24 MP image, 12 threads** (`silverazo-cli bench`):
 
   | Settings | Film/colour slider | Other sliders |
   |---|---|---|
@@ -136,7 +136,7 @@ is where that gets addressed.
 - **Testing note:** the screen-control tool used for checks sometimes keeps mouse input from reaching
   the right part of the screen. Slider clicks, double-click reset and arrow keys are therefore covered by
   tests that send events through egui itself (`widgets::tests`). Debug builds started with
-  `ARGENTO_DEBUG_UI=1` outline widgets under the pointer and show the pointer position in the toolbar.
+  `SILVERAZO_DEBUG_UI=1` outline widgets under the pointer and show the pointer position in the toolbar.
 
 ## Phase 5 — Presets, history, snapshots
 
@@ -145,7 +145,7 @@ is where that gets addressed.
   (Lith Print, Grainy Street, Gritty Urban, Silky Long Exposure, Matte Fade, Vintage Postcard).
   Category counts (a preset can be in more than one category): Classic 16, Landscape 5, Modern 16, Portrait 11,
   Street 7, Tinted 10, Trending 6, Vintage 18. Test: `category_counts_match_the_manual`.
-- **Preset file** (`argento-core/src/presets/file.rs`): `{format:"argento-preset", version:1, id, name, categories,
+- **Preset file** (`silverazo-core/src/presets/file.rs`): `{format:"silverazo-preset", version:1, id, name, categories,
   include_local, settings}`. Import assigns a new id and puts the preset in "Imported". Files with another format tag
   or a newer version are refused with a message.
 - **Library** (`library.json` next to `prefs.json`): custom/imported presets, personal categories, favourites,
@@ -213,7 +213,7 @@ is where that gets addressed.
   65000 (ASCII) with the `Settings` JSON. Non-ASCII characters in the JSON are written as `\uXXXX` escapes. The
   tag is read without the TIFF reader's 1 MiB tag limit, because imported masks can be larger.
 - **The checkbox works for every image opened from a file**, not only TIFFs. With a JPEG/PNG, Save asks for a
-  TIFF name (only TIFF is offered). Save All writes `<name>.tif` next to it (numbered `_ARG_2…` if taken).
+  TIFF name (only TIFF is offered). Save All writes `<name>.tif` next to it (numbered `_SLZ_2…` if taken).
   The checkbox is remembered per open image.
 - **Opening an edit-later TIFF asks "Continue editing?"** Continue: the original comes back with the saved
   settings (first History step) and the checkbox ticked, and Save writes back to the same TIFF. "Open the result"
@@ -224,7 +224,7 @@ is where that gets addressed.
   file replaces"). A PhotoCraft fetch or clipboard paste still replaces the current image. The strip at the bottom of the view switches between them; each image
   keeps its own settings, History, snapshots and local adjustments. With several images the bottom button
   becomes "Save all". Images that were never shown display their colour original in the strip until shown.
-- **Second launch:** `argento a.jpg b.tif` while Argento runs sends `open <absolute path>` lines plus `show`
+- **Second launch:** `silverazo a.jpg b.tif` while Silverazo runs sends `open <absolute path>` lines plus `show`
   to the running one (instance port) and exits. Forwarded files are added like any other open.
 - **Unsupported files:** 32-bit float files are refused with a message; CMYK/Lab TIFFs fail in the decoder and
   get the same explanation. CMYK JPEGs are converted to RGB by the decoder and do open.
@@ -238,7 +238,7 @@ is where that gets addressed.
   send their message. With the tray on, Apply/Cancel in linked mode hide the window instead of minimising it.
   Turning the option on or off takes effect when Preferences are saved (no restart).
 - **Window icon:** the same mark as the tray icon (half light, half dark disc), drawn in code (`tray::icon_rgba`).
-- **Mock PhotoCraft tests** (`crates/argento-photocraft/tests/mock_photocraft.rs`) model the 0.24.5/0.24.6 behaviour,
+- **Mock PhotoCraft tests** (`crates/silverazo-photocraft/tests/mock_photocraft.rs`) model the 0.24.5/0.24.6 behaviour,
   including the failure where a drop opens a tab. They run in CI (`.github/workflows/ci.yml`, Windows).
 - **Real-PhotoCraft check:** `examples/link_check.rs` (not part of CI); results in `docs/photocraft-api-findings.md`.
 - Settings carry over from one fetched image to the next (as for files); Cancel does not reset them.
@@ -246,7 +246,7 @@ is where that gets addressed.
 
 Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×4153 photo.
 
-- **Lite pipeline** (`argento-core/src/lite.rs`), shared by the plug-in and `argento-cli lite`: the chosen look,
+- **Lite pipeline** (`silverazo-core/src/lite.rs`), shared by the plug-in and `silverazo-cli lite`: the chosen look,
   plus brightness / contrast / structure / vignette sliders *added* to the look's values (clamped to their ranges),
   plus colour filter / grain / toning choices. Haze removal and dynamic brightness are switched off (they need the
   whole image); local adjustments are ignored. The contrast pivot is fixed at 0.5 (§11.4).
@@ -261,8 +261,8 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
   tile sees everything it needs and tiles match a whole render exactly. Where the look's radii are larger (big
   images), one common cap on σ is found by bisection (`lite::blur_cap`). On a 24 MP photo soft contrast and
   amplify are therefore smaller-radius than in the desktop app; structure is unaffected up to ~1600 px short side.
-  `argento-cli lite` applies the same cap, so it shows exactly what the plug-in produces.
-- **Plug-in links std** (feature `std-math` of argento-core) instead of the spec's `no_std` + own allocator: on stable
+  `silverazo-cli lite` applies the same cap, so it shows exactly what the plug-in produces.
+- **Plug-in links std** (feature `std-math` of silverazo-core) instead of the spec's `no_std` + own allocator: on stable
   Rust, `core` has no `f32::sqrt` and libm's software sqrt/floor cost ~10× the wasm instruction. The module still
   has an empty import section (tested). Allocation uses std's allocator; `pc_alloc` aligns to 16 bytes.
 - **Speed work** (instructions per pixel, wasmi, the interpreter PhotoCraft uses):
@@ -277,30 +277,30 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
   PhotoCraft stops a plug-in after 60 s, so on slower machines or much bigger images the grainy looks can fail
   with "plug-in exceeded its time budget"; the desktop editor has no such limit. Grain is the main remaining cost
   (a true Gaussian over `3σ`, kept for tile-exact results).
-- **Tests:** `plugins/argento-filter/tests/wasm_module.rs` builds the module, checks the empty import section and
+- **Tests:** `plugins/silverazo-filter/tests/wasm_module.rs` builds the module, checks the empty import section and
   the ABI exports, reads the manifest from the module, renders 1300×600 in PhotoCraft-sized tiles in wasmi and
   compares with `lite::render_tile` on the whole image (looks 027, 018, 014: max difference 0/255), checks the
   instruction budget and a 6,000 per pixel speed guard. `profile_cost` (ignored) prints the cost of every look.
 ## Phase 10 — Packaging (2026-12-11)
 
-- **Windows MSI, per user** (user's choice): `%LOCALAPPDATA%\Programs\Argento`, no administrator prompt. Start
-  menu: Argento, PhotoCraft (Argento linked), Argento User Guide. Built with **WiX 3 directly** (candle/light in
+- **Windows MSI, per user** (user's choice): `%LOCALAPPDATA%\Programs\Silverazo`, no administrator prompt. Start
+  menu: Silverazo, PhotoCraft (Silverazo linked), Silverazo User Guide. Built with **WiX 3 directly** (candle/light in
   `scripts/package-windows.ps1`) instead of `cargo-wix`: cargo-wix only wraps the same two tools, and the
   per-user layout, the extra files and the custom "Open with" keys need a hand-written `.wxs` anyway.
-- **File types: "Open with" only** (user's choice): ProgID `Argento.Image` listed under `OpenWithProgids` of
-  .jpg/.jpeg/.png/.tif/.tiff, plus `Applications\argento.exe\SupportedTypes`. The types' defaults are never touched.
+- **File types: "Open with" only** (user's choice): ProgID `Silverazo.Image` listed under `OpenWithProgids` of
+  .jpg/.jpeg/.png/.tif/.tiff, plus `Applications\silverazo.exe\SupportedTypes`. The types' defaults are never touched.
 - **PhotoCraft plug-in:** installed to `<install dir>\plugins`. The installer does not change PhotoCraft's settings;
   the user guide explains the Additional Plug-ins Folder (PhotoCraft's own Install Plug-in lasts one session).
 - **Icons** are generated from the tray icon drawing (`tray::icon_rgba`) by the test
-  `packaging_icons_are_current` (`ARGENTO_WRITE_ICONS=1` rewrites `packaging/icons`).
+  `packaging_icons_are_current` (`SILVERAZO_WRITE_ICONS=1` rewrites `packaging/icons`).
 - **macOS / Linux** packages are built only on GitHub's runners (user's choice); nobody has run them.
-  macOS: unsigned `Argento.app` (Gatekeeper will warn). Linux: tar.gz with `install.sh` into `~/.local`.
+  macOS: unsigned `Silverazo.app` (Gatekeeper will warn). Linux: tar.gz with `install.sh` into `~/.local`.
 - **User guide:** `docs/user-guide.src.html` + `docs/guide-img/` → one self-contained `docs/user-guide.html`
   (pictures as data URIs), because the installers ship that single file next to the program.- **Acceptance (2026-12-11, this PC, not a fresh machine — none available):** the MSI from the Package workflow
   (run 48872666864, 7.5 MB) installed per user without a prompt (`msiexec /i … /qb`). Files, the three
-  Start-menu shortcuts and the plug-in were in place. "PhotoCraft (Argento linked)" started PhotoCraft with
-  `--new-instance --control …` and the installed `argento.exe --linked`. In PhotoCraft: open keyboard_500px.jpg,
-  Ctrl+Alt+A → image in Argento; look 002, Ctrl+S (Apply) → layer "Argento B&W" above Background; one undo
+  Start-menu shortcuts and the plug-in were in place. "PhotoCraft (Silverazo linked)" started PhotoCraft with
+  `--new-instance --control …` and the installed `silverazo.exe --linked`. In PhotoCraft: open keyboard_500px.jpg,
+  Ctrl+Alt+A → image in Silverazo; look 002, Ctrl+S (Apply) → layer "Silverazo B&W" above Background; one undo
   removed it. First CI run failed: WiX `ARPNOMODIFY` already set by WixUI_Minimal, winit without x11/wayland on
   Linux (eframe default features off), cargo-bundle has no `osx_minimum_system_version`.
 ## Phase 11 — AI masks (2026-12-11)
@@ -310,10 +310,10 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
 - **Engine:** `candle` (pure Rust, CPU) instead of ONNX Runtime (BUILD_PLAN §11 suggested `ort`). Reason: `ort` needs
   the native ONNX Runtime library per platform (extra DLL/dylib to ship or download, more CI work); candle has both
   models built in and compiles the same everywhere.
-- **Models (pinned revision + SHA-256, `argento_ai::models`):**
+- **Models (pinned revision + SHA-256, `silverazo_ai::models`):**
   MobileSAM `mobile_sam-tiny-vitt.safetensors` (40.6 MB, Apache-2.0) for Object and Area Selection;
   Depth Anything V2 Small `depth_anything_v2_vits.safetensors` (99.2 MB, Apache-2.0). Stored in
-  `%APPDATA%\argento\Argento\data\models`.
+  `%APPDATA%\silverazo\Silverazo\data\models`.
 - **Object vs Area:** same model and clicks. With one click SAM returns three candidates (part / object /
   surroundings): Object keeps the most confident, Area the largest. More clicks: one mask from all of them;
   Alt-click = "not this" point. (The manual PDF could not be read as text; this behaviour is our own design.)

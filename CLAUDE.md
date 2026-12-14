@@ -3,7 +3,7 @@
 @AGENTS.md
 
 ## What this project is
-**Argento**: a black-and-white photo editor in Rust, feature-equivalent to the Silver Efex chapter of the
+**Silverazo**: a black-and-white photo editor in Rust, feature-equivalent to the Silver Efex chapter of the
 Nik Collection 9 manual, plus a link to the PhotoCraft image editor (storytold/photocraft). PhotoCraft updates itself;
 `docs/photocraft-api-findings.md` records which version each result was tested on.
 The complete spec, with formulas, ranges, presets, UI, phases and acceptance checks, is **`BUILD_PLAN.md`**. It is the source of truth.
@@ -11,11 +11,11 @@ Read sections 0–1 and the current phase before writing code.
 
 ## Decisions already made (don't re-open them unless asked)
 - **A PhotoCraft plug-in cannot launch an exe.** Plug-ins are WASM with no imports and no WASI, and command plug-ins were never merged.
-  So the "plugin calls the exe" requirement is met by: (A) `argento.exe` desktop app, (B) a link through PhotoCraft's authenticated
+  So the "plugin calls the exe" requirement is met by: (A) `silverazo.exe` desktop app, (B) a link through PhotoCraft's authenticated
   loopback **control channel** (launcher starts PhotoCraft with `--control`, global hotkey Ctrl+Alt+A fetches the image,
   Apply places it back as a new layer), (C) a separate no-import WASM filter plug-in that applies the looks inside PhotoCraft. See BUILD_PLAN §1, §11.
-- **Clean-room naming:** product "Argento", generic film/preset names, no Nik/DxO/Silver Efex/U Point/ClearView/film brand names in UI or assets.
-- GUI: eframe/egui. One engine crate `argento-core` (must also build `no_std + alloc` for wasm). Full workspace layout in BUILD_PLAN §2.
+- **Clean-room naming:** product "Silverazo", generic film/preset names, no Nik/DxO/Silver Efex/U Point/ClearView/film brand names in UI or assets.
+- GUI: eframe/egui. One engine crate `silverazo-core` (must also build `no_std + alloc` for wasm). Full workspace layout in BUILD_PLAN §2.
 - Phase 11: AI masks (object/area/depth) are built (CPU, candle, models downloaded on first use). The GPU pipeline and
   Affinity `.af` support are still deferred.
 

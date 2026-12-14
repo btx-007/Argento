@@ -4,7 +4,7 @@ Findings from building and testing the pilot (2026-12-10). Apply them to BUILD_P
 
 ## PhotoCraft link (§1, §11)
 - **Version:** the user's PhotoCraft auto-updates (0.24.3 → 0.24.4 → 0.24.5 during the pilot) and installs to
-  `C:\Program Files\ArtCraft\PhotoCraft\photocraft.exe`. Rerun the Phase 0 probe (`cargo run -p argento-photocraft --example probe`)
+  `C:\Program Files\ArtCraft\PhotoCraft\photocraft.exe`. Rerun the Phase 0 probe (`cargo run -p silverazo-photocraft --example probe`)
   after updates, and don't pin facts to 0.24.3.
 - **Auth:** plain `auth {token}` works. The challenge/HMAC login is not needed.
 - **`app.exportLayer`, `app.place` and `app.replaceContents` do not exist.** Fetch = `app.save {path}` (flattened copy; the document keeps its path).
@@ -12,7 +12,7 @@ Findings from building and testing the pilot (2026-12-10). Apply them to BUILD_P
 - The drop only becomes a layer when **the real mouse pointer is over PhotoCraft's canvas** and PhotoCraft is not minimised.
   The client calls `ui.focus`, waits for the canvas, then briefly moves the pointer there (Windows only). Linux/macOS need their own equivalent, or the clipboard fallback.
 - The result arrives as a **Smart Object** layer ("Place Embedded"), not a pixel layer, and PhotoCraft enters place/transform mode
-  (the user presses Done). One undo removes it. The layer name comes from the file name (`Argento B&W.tif`).
+  (the user presses Done). One undo removes it. The layer name comes from the file name (`Silverazo B&W.tif`).
 - If a drop opens a new tab instead, the client closes it and falls back to the clipboard. Any non-"link" failure falls back to the clipboard.
 - `--new-instance` is required, so the linked PhotoCraft runs beside the user's normal one. A busy port means PhotoCraft exits with code 2, and the launcher retries the next ports.
 - Not yet verified: 16-bit documents (automation can't switch a doc to 16-bit), very large images, and display scaling other than 200 %.
@@ -31,5 +31,5 @@ Findings from building and testing the pilot (2026-12-10). Apply them to BUILD_P
   Keep `RenderCtx` in the core API.
 - egui sliders don't sense double-clicks. The reset uses hover + pointer double-click instead (`widgets.rs`).
 - Default look for the pilot: Red filter 100 %, Contrast 40 %. In the full app, the defaults belong to preset 000 (§8.1), not `Settings::default()`.
-- After Apply, Argento minimises itself so the user sees the result in PhotoCraft.
-- EXIF/ICC copying in `argento-io` is still a TODO (needed for §10).
+- After Apply, Silverazo minimises itself so the user sees the result in PhotoCraft.
+- EXIF/ICC copying in `silverazo-io` is still a TODO (needed for §10).

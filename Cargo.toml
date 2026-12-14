@@ -1,25 +1,25 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/argento-core",
-    "crates/argento-io",
-    "crates/argento-cli",
-    "crates/argento-app",
-    "crates/argento-photocraft",
-    "crates/argento-launch",
-    "crates/argento-ai",
-    "plugins/argento-filter",
+    "crates/silverazo-core",
+    "crates/silverazo-io",
+    "crates/silverazo-cli",
+    "crates/silverazo-app",
+    "crates/silverazo-photocraft",
+    "crates/silverazo-launch",
+    "crates/silverazo-ai",
+    "plugins/silverazo-filter",
 ]
 
 [workspace.package]
-version = "0.1.6"
+version = "0.2.0"
 edition = "2021"
 license = "Apache-2.0"
 
 [workspace.dependencies]
-argento-core = { path = "crates/argento-core" }
-argento-io = { path = "crates/argento-io" }
-argento-photocraft = { path = "crates/argento-photocraft" }
+silverazo-core = { path = "crates/silverazo-core" }
+silverazo-io = { path = "crates/silverazo-io" }
+silverazo-photocraft = { path = "crates/silverazo-photocraft" }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 serde_json = "1"
 anyhow = "1"
@@ -31,7 +31,7 @@ codegen-units = 4
 # Image math is slow in plain debug builds; optimise dependencies and the engine even in dev.
 [profile.dev.package."*"]
 opt-level = 3
-[profile.dev.package.argento-core]
+[profile.dev.package.silverazo-core]
 opt-level = 3
-[profile.dev.package.argento-ai]
+[profile.dev.package.silverazo-ai]
 opt-level = 3
