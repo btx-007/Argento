@@ -22,10 +22,40 @@ Get the latest version from the **[Releases page](https://github.com/btx-007/Sil
 
 - **Windows:** download `Silverazo-<version>-x64.msi` and double-click it. It installs for your user only (no
   administrator rights) into `%LOCALAPPDATA%\Programs\Silverazo` and adds Start menu entries for Silverazo and
-  "PhotoCraft (Silverazo linked)". A newer MSI replaces the older version; uninstall in Settings › Apps.
-  The installer is not signed, so Windows may say the publisher is unknown: choose **More info › Run anyway**.
+  "PhotoCraft (Silverazo linked)". It also adds Silverazo to the **Open with** menu of JPEG, PNG and TIFF files
+  (it never becomes the default program). A newer MSI replaces the older version; uninstall in Settings › Apps,
+  which removes all of the above. Versions up to 0.2.0 are not signed, so Windows may say the publisher is
+  unknown: choose **More info › Run anyway**. See the [code signing policy](#code-signing-policy).
 - **macOS / Linux:** `Silverazo-<version>-macos.zip` and `silverazo-<version>-linux-x64.tar.gz` are built
   automatically but have not been tried yet.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically requested by the
+user or the person installing or operating it.
+
+- **AI masks:** the first time you use Object / Area Selection or Depth Mask, Silverazo asks before it downloads
+  the model file (40 MB and 99 MB, Apache-2.0) from a fixed address on [Hugging Face](https://huggingface.co).
+  No photo or other data of yours is sent; the file is checked against a fixed SHA-256 before it is used.
+  Hugging Face's [privacy policy](https://huggingface.co/privacy) applies to that download.
+- **PhotoCraft link:** Silverazo talks to PhotoCraft only on your own computer (127.0.0.1), protected by a token.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+Windows installers and the programs inside them are built from this repository by GitHub Actions
+([`package.yml`](.github/workflows/package.yml)) and signed only for releases (version tags), after a
+maintainer approves each signing request.
+
+| Role | Members |
+|---|---|
+| Committers and reviewers | [btx-007](https://github.com/btx-007) |
+| Approvers | [btx-007](https://github.com/btx-007) |
+
+Changes from anyone else (pull requests) are reviewed by a committer before they are merged. The privacy
+statement for the signed programs is in [Privacy](#privacy) above.
 
 ## Features
 

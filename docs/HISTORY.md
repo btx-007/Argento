@@ -77,5 +77,7 @@ Details and test tables: `docs/photocraft-api-findings.md`.
   folder at `%LOCALAPPDATA%\Programs\Silverazo`.
 - The old sample images (stock photos) are still in the git history before 0.2.0.
 - Photos on drives other than C: still lose their file in the linked PhotoCraft (save by hand).
-- GPU pipeline: only if the editor feels slow. Signing the installer: only if the warning becomes a problem.
+- GPU pipeline: shelved (2026-12-14: the editor feels fine). NPU support for the AI masks: dropped.
+- Signing the Windows installer through SignPath Foundation (free for open source), decided 2026-12-14: the
+  repository side is ready (`docs/code-signing.md`); waiting for the user's application and the SignPath setup.
 - Colorazo and Dynamazo: decide shared repository vs copies when Colorazo starts.

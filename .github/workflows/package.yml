@@ -42,10 +42,40 @@ jobs:
       - name: Build the MSI
         shell: pwsh
         run: ./scripts/package-windows.ps1 -WixBin $env:WIXBIN
+      # Code signing (README "Code signing policy", docs/code-signing.md). Only for version tags, and only once
+      # the repository variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set; until then
+      # the MSI stays unsigned. SignPath signs the .exe files inside the MSI and then the MSI itself, after a
+      # maintainer approves the request on signpath.io (the job waits up to an hour for that).
+      - name: Upload the unsigned MSI for signing
+        id: upload-unsigned
+        if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: silverazo-windows-msi-unsigned
+          path: dist/*.msi
+      - name: Sign with SignPath
+        if: steps.upload-unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: silverazo
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/signed
+      - name: Pick the MSI to publish
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/final | Out-Null
+          $from = if (Test-Path dist/signed/*.msi) { 'dist/signed/*.msi' } else { 'dist/*.msi' }
+          Copy-Item $from dist/final/
+          Get-ChildItem dist/final | ForEach-Object { "$($_.Name): $((Get-AuthenticodeSignature $_.FullName).Status)" }
       - uses: actions/upload-artifact@v4
         with:
-          name: silverazo-windows-msi
-          path: dist/*.msi
+          name: pkg-windows-msi
+          path: dist/final/*.msi
 
   macos:
     runs-on: macos-latest
@@ -67,7 +97,7 @@ jobs:
         run: bash scripts/package-macos.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: silverazo-macos-app
+          name: pkg-macos-app
           path: dist/*.zip
 
   linux:
@@ -93,7 +123,7 @@ jobs:
         run: bash scripts/package-linux.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: silverazo-linux-tar
+          name: pkg-linux-tar
           path: dist/*.tar.gz
 
   release:
@@ -107,6 +137,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: packages
+          pattern: pkg-*
           merge-multiple: true
       - name: Check that the tag matches the version in the file names
         run: |
@@ -120,4 +151,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" packages/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Silverazo ${GITHUB_REF_NAME#v}" \
-            --notes "Windows: download the .msi and double-click it (installs for your user, no admin rights). Windows may warn that the publisher is unknown, because the installer is not signed: choose More info, then Run anyway. macOS and Linux packages are built automatically but untested."
+            --notes "Windows: download the .msi and double-click it (installs for your user, no admin rights). If Windows warns about the publisher or says it protected your PC, choose More info, then Run anyway. macOS and Linux packages are built automatically but untested."

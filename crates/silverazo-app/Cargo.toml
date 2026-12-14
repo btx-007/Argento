@@ -48,3 +48,7 @@ eframe = { version = "0.38", default-features = false, features = ["x11", "wayla
 [target.'cfg(windows)'.dependencies]
 tray-icon = "0.21"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+# Windows: name, version and icon inside the .exe (build.rs).
+[build-dependencies]
+winresource = "0.1"
