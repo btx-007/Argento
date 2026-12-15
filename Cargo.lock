@@ -3809,7 +3809,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "silverazo-ai"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -3822,7 +3822,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-app"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3849,7 +3849,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-cli"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -3861,7 +3861,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-core"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "libm",
  "rayon",
@@ -3871,7 +3871,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-filter"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3881,7 +3881,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-io"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "image",
@@ -3891,7 +3891,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-launch"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "silverazo-photocraft",
@@ -3900,7 +3900,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-photocraft"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "directories",

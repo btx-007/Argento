@@ -31,6 +31,7 @@ Recommendation: shared, so a fix is made once.
 | 2026-12-13 | 0.1.6 | A newly opened image no longer inherits the previous image's local adjustments. Enter and Esc work in every dialog. Released and installed. |
 | 2026-12-14 | 0.2.0 | **Renamed Argento → Silverazo** everywhere (programs, crates, plug-in, texts, installer, GitHub repo). Settings, library, link file and AI models move from the old folders on first start. Quick Export suffix `_ARG` → `_SLZ`. Sample photos replaced by the user's own photo (`samples/photo/milestone.jpg`); all samples and guide screenshots re-made from it. |
 | 2026-12-14 | 0.2.1 | **+ Add filter** under the right panel's filters brings back a filter removed with its ✕; clearer ✕ tooltip. Programs carry name and version (needed for code signing); README has a privacy statement and code signing policy. |
+| 2026-12-15 | 0.2.2 | A section's on/off switch now also turns off what control points do with its sliders (before, it acted like the eye); clearer eye tooltip. Releases no longer wait for the macOS build (GitHub had no macOS machine for 0.2.1, which was published by hand without a macOS package). |
 
 ## Decisions (and why)
 
