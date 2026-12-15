@@ -320,7 +320,7 @@
   "save.update_existing": "A custom preset with this name exists. Saving updates it.",
   "section.close": "Remove this filter and its settings. Ctrl+Z or + Add filter brings it back.",
   "section.film": "Film Types",
-  "section.hide_global": "Show or hide the effect of this section",
+  "section.hide_global": "Hide the whole-image settings of this section; control points, lines and polygons keep working",
   "section.reset": "Reset this section",
   "section.switch": "Turn this section on or off",
   "sens.blue": "Blue",

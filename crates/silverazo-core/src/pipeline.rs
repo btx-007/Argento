@@ -194,10 +194,13 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
     ]
     .iter()
     .any(|&k| lf.has(k));
-    if s.basic_active() || basic_local {
+    // The section's on/off switch turns everything off, local deltas included. The eye
+    // ("Hide global adjustments") hides only the global values. A section that is not in the panel at all
+    // (removed with its X) still lets local adjustments use its sliders.
+    let basic_switched_off = s.basic.present && !s.basic.enabled;
+    if !basic_switched_off && (s.basic_active() || basic_local) {
         let b = &s.basic;
-        // Global values count only when the section is active and "Hide global adjustments" is off;
-        // local deltas always apply.
+        // Global values count only when the section is active and "Hide global adjustments" is off.
         let k = if s.basic_active() && !b.hide_global {
             0.01
         } else {
@@ -257,7 +260,8 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
     ]
     .iter()
     .any(|&k| lf.has(k));
-    if s.selective_tones_active() || st_local {
+    let st_switched_off = s.selective_tones.present && !s.selective_tones.enabled;
+    if !st_switched_off && (s.selective_tones_active() || st_local) {
         let st = &s.selective_tones;
         let k = if s.selective_tones_active() && !st.hide_global {
             0.01
@@ -937,6 +941,37 @@ mod tests {
             render(&src, &only_local, &RenderCtx::default()),
             render(&src, &Settings::neutral(), &RenderCtx::default())
         );
+    }
+
+    /// The switch turns a section off completely (local deltas too); the eye keeps the local deltas.
+    #[test]
+    fn switch_off_drops_local_deltas_but_eye_keeps_them() {
+        let src = photo(80, 60);
+        let neutral = render(&src, &Settings::neutral(), &RenderCtx::default());
+        let mut s = with_point([0.5, 0.5], |v| {
+            v.contrast = 70.0;
+            v.st_midtones = 60.0;
+        });
+        s.basic.present = true;
+        s.basic.contrast = -50.0;
+        s.selective_tones.present = true;
+        s.selective_tones.midtones = -40.0;
+
+        let mut eye = s.clone();
+        eye.basic.hide_global = true;
+        eye.selective_tones.hide_global = true;
+        assert_ne!(render(&src, &eye, &RenderCtx::default()), neutral);
+
+        let mut off = s.clone();
+        off.basic.enabled = false;
+        off.selective_tones.enabled = false;
+        assert_eq!(render(&src, &off, &RenderCtx::default()), neutral);
+
+        // Only Basic switched off: the Selective Tones point still works.
+        let mut basic_off = s.clone();
+        basic_off.basic.enabled = false;
+        basic_off.selective_tones.midtones = 0.0;
+        assert_ne!(render(&src, &basic_off, &RenderCtx::default()), neutral);
     }
 
     #[test]

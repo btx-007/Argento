@@ -320,7 +320,7 @@
   "save.update_existing": "Eine eigene Vorgabe mit diesem Namen existiert. Speichern aktualisiert sie.",
   "section.close": "Diesen Filter samt Einstellungen entfernen. Strg+Z oder + Filter hinzufügen holt ihn zurück.",
   "section.film": "Filmtypen",
-  "section.hide_global": "Wirkung dieses Abschnitts ein- oder ausblenden",
+  "section.hide_global": "Die Einstellungen dieses Abschnitts für das ganze Bild ausblenden; Kontrollpunkte, -linien und -polygone wirken weiter",
   "section.reset": "Diesen Abschnitt zurücksetzen",
   "section.switch": "Diesen Abschnitt ein- oder ausschalten",
   "sens.blue": "Blau",

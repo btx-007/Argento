@@ -320,7 +320,7 @@
   "save.update_existing": "Ya existe un ajuste personalizado con este nombre. Guardar lo actualizará.",
   "section.close": "Quitar este filtro y sus ajustes. Ctrl+Z o + Añadir filtro lo recupera.",
   "section.film": "Tipos de película",
-  "section.hide_global": "Mostrar u ocultar el efecto de esta sección",
+  "section.hide_global": "Ocultar los ajustes de toda la imagen de esta sección; los puntos, líneas y polígonos de control siguen funcionando",
   "section.reset": "Restablecer esta sección",
   "section.switch": "Activar o desactivar esta sección",
   "sens.blue": "Azul",
