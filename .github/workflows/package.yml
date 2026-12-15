@@ -127,8 +127,12 @@ jobs:
           path: dist/*.tar.gz
 
   release:
-    # Only for version tags: attach the three packages to a GitHub Release named after the tag.
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Only for version tags: attach the packages to a GitHub Release named after the tag.
+    # Windows and Linux must succeed. The macOS package is added when its build worked; GitHub sometimes has no
+    # macOS machine free (2026-12-14: "job was not acquired by Runner"), and that must not block a release.
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/v') &&
+      needs.windows.result == 'success' && needs.linux.result == 'success'
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
@@ -147,8 +151,15 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          MACOS_RESULT: ${{ needs.macos.result }}
         run: |
+          notes="Windows: download the .msi and double-click it (installs for your user, no admin rights). If Windows warns about the publisher or says it protected your PC, choose More info, then Run anyway."
+          if [ "$MACOS_RESULT" = "success" ]; then
+            notes="$notes macOS and Linux packages are built automatically but untested."
+          else
+            notes="$notes The Linux package is built automatically but untested. No macOS package for this version: its build did not run on GitHub."
+          fi
           gh release create "$GITHUB_REF_NAME" packages/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Silverazo ${GITHUB_REF_NAME#v}" \
-            --notes "Windows: download the .msi and double-click it (installs for your user, no admin rights). If Windows warns about the publisher or says it protected your PC, choose More info, then Run anyway. macOS and Linux packages are built automatically but untested."
+            --notes "$notes"
