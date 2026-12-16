@@ -210,6 +210,7 @@ fn save_jpeg_sheet(path: &Path, sheet: &ImageF32) -> Result<()> {
             bit_depth: 8,
             jpeg_quality: 90,
             dpi: None,
+            ..Default::default()
         },
     )
 }
@@ -236,6 +237,7 @@ fn main() -> Result<()> {
                     bit_depth: depth,
                     jpeg_quality: quality,
                     dpi: None,
+                    ..Default::default()
                 },
                 &src.meta,
             )?;
@@ -357,6 +359,7 @@ fn main() -> Result<()> {
                     bit_depth: depth,
                     jpeg_quality: quality,
                     dpi: None,
+                    ..Default::default()
                 },
                 &src.meta,
             )?;
