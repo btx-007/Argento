@@ -30,4 +30,4 @@ jobs:
       - name: Tests (engine, files, app, PhotoCraft mock)
         run: cargo test --workspace
       - name: Engine builds for wasm (no_std + alloc)
-        run: cargo build -p silverazo-core --no-default-features --target wasm32-unknown-unknown --release
+        run: cargo build -p azo-core -p silverazo-core --no-default-features --target wasm32-unknown-unknown --release
