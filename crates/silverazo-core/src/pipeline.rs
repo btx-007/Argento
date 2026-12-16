@@ -378,6 +378,7 @@ fn finish_frame(target: &mut Target, s: &Settings, canvas: &Canvas) {
                 spread: b.spread,
                 style: b.style,
                 seed: b.seed,
+                colour: None,
             };
             borders::apply(target, &p, canvas);
         }

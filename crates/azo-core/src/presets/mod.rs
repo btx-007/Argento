@@ -75,3 +75,46 @@ pub fn grain_profile_by_name(s: &str) -> Option<&'static str> {
         .find(|p| p.id.eq_ignore_ascii_case(s) || p.name.eq_ignore_ascii_case(s))
         .map(|p| p.id)
 }
+
+/// The 8 colour film-grain profiles (Colorazo BUILD_PLAN §6.25). Same model as the B&W list; the app adds
+/// chroma grain at 30 % for these. Values are starting points (see `docs/tuning.md`).
+pub const COLOR_GRAIN_PROFILES: &[GrainProfile] = &[
+    g("color_neg_100", "Color Neg 100", 0.55, 0.028, 0.15, 0.15),
+    g("color_neg_200", "Color Neg 200", 0.65, 0.033, 0.18, 0.20),
+    g("color_neg_400", "Color Neg 400", 0.85, 0.045, 0.22, 0.30),
+    g("color_neg_800", "Color Neg 800", 1.05, 0.058, 0.30, 0.40),
+    g("color_neg_1600", "Color Neg 1600", 1.35, 0.072, 0.40, 0.50),
+    g("slide_50", "Slide 50", 0.42, 0.020, 0.12, 0.08),
+    g("slide_100", "Slide 100", 0.50, 0.025, 0.15, 0.10),
+    g("slide_400", "Slide 400", 0.80, 0.042, 0.25, 0.25),
+];
+
+/// A profile of either list by id, and whether it is a colour profile.
+pub fn any_grain_profile(id: &str) -> Option<(&'static GrainProfile, bool)> {
+    grain_profile(id).map(|p| (p, false)).or_else(|| {
+        COLOR_GRAIN_PROFILES
+            .iter()
+            .find(|p| p.id == id)
+            .map(|p| (p, true))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grain_profile_ids_are_unique_across_lists() {
+        let all: alloc::vec::Vec<_> = FILM_GRAIN_PROFILES
+            .iter()
+            .chain(COLOR_GRAIN_PROFILES)
+            .map(|p| p.id)
+            .collect();
+        for (i, a) in all.iter().enumerate() {
+            assert!(!all[i + 1..].contains(a), "{a}");
+        }
+        assert_eq!(COLOR_GRAIN_PROFILES.len(), 8);
+        assert_eq!(any_grain_profile("slide_100").map(|p| p.1), Some(true));
+        assert_eq!(any_grain_profile("fine_50").map(|p| p.1), Some(false));
+    }
+}

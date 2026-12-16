@@ -24,6 +24,9 @@ pub struct BorderParams {
     pub spread: f32,
     pub style: f32,
     pub seed: u32,
+    /// Border colour (0 black, 1 white) instead of the type's own; `None` = the type's colour.
+    /// Colorazo offers Black / White (its BUILD_PLAN §6.37); Silverazo uses the type's colour.
+    pub colour: Option<f32>,
 }
 
 pub fn apply(target: &mut Target, p: &BorderParams, canvas: &Canvas) {
@@ -46,7 +49,7 @@ pub fn apply(target: &mut Target, p: &BorderParams, canvas: &Canvas) {
         .max(if k.inner_line { line_d + line_w } else { 0.0 })
         + 2.0;
     let seed = p.seed.wrapping_mul(0x9E37_79B9) ^ p.type_number.wrapping_mul(0x85EB_CA6B);
-    let colour = if k.white { 1.0 } else { 0.0 };
+    let colour = p.colour.unwrap_or(if k.white { 1.0 } else { 0.0 });
     let (w, h) = (canvas.w, canvas.h);
     let f = k.base_freq;
     let octaves = k.octaves;
@@ -104,6 +107,7 @@ mod tests {
             spread: 25.0,
             style: 60.0,
             seed,
+            colour: None,
         }
     }
 
