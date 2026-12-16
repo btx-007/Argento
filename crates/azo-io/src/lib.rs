@@ -58,6 +58,17 @@ impl Format {
     }
 }
 
+/// How pixel values relate to the file's code values.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Transfer {
+    /// Linear light (Silverazo): decoded with the sRGB curve on load, encoded on save.
+    #[default]
+    Linear,
+    /// sRGB-encoded values (Colorazo's working space): code / max on load, value · max on save, so a
+    /// file that is opened and saved unchanged stays bit-identical.
+    Encoded,
+}
+
 /// Save options.
 #[derive(Clone, Copy, Debug)]
 pub struct SaveOptions {
@@ -67,6 +78,8 @@ pub struct SaveOptions {
     pub jpeg_quality: u8,
     /// Resolution written into TIFF files (dots per inch); `None` = no tag.
     pub dpi: Option<f32>,
+    /// What the image's values are (linear by default).
+    pub transfer: Transfer,
 }
 
 impl Default for SaveOptions {
@@ -75,6 +88,7 @@ impl Default for SaveOptions {
             bit_depth: 16,
             jpeg_quality: 90,
             dpi: None,
+            transfer: Transfer::Linear,
         }
     }
 }
@@ -111,6 +125,11 @@ fn lut16() -> &'static [f32] {
 
 /// Opens JPEG / PNG / TIFF into linear RGB, keeping the ICC profile and EXIF.
 pub fn load(path: &Path) -> Result<Loaded> {
+    load_with(path, Transfer::Linear)
+}
+
+/// Opens JPEG / PNG / TIFF into linear or sRGB-encoded values, keeping the ICC profile and EXIF.
+pub fn load_with(path: &Path, transfer: Transfer) -> Result<Loaded> {
     use image::ImageDecoder;
     let mut decoder = image::ImageReader::open(path)
         .with_context(|| format!("cannot open {}", path.display()))?
@@ -133,7 +152,7 @@ pub fn load(path: &Path) -> Result<Loaded> {
             path.display()
         );
     }
-    let mut l = from_dynamic(img);
+    let mut l = from_dynamic_with(img, transfer);
     l.meta = meta;
     // The `image` crate (0.25.10) does not report the ICC profile of TIFF files; read it directly.
     if l.meta.icc.is_none() && Format::from_path(path).ok() == Some(Format::Tiff) {
@@ -149,8 +168,13 @@ fn tiff_icc(path: &Path) -> Option<Vec<u8>> {
     d.get_tag_u8_vec(tiff::tags::Tag::IccProfile).ok()
 }
 
-/// Opens an image from memory (e.g. bytes from the clipboard).
+/// Opens an image from memory (e.g. bytes from the clipboard) into linear RGB.
 pub fn from_dynamic(img: DynamicImage) -> Loaded {
+    from_dynamic_with(img, Transfer::Linear)
+}
+
+/// Opens an image from memory into linear or sRGB-encoded values.
+pub fn from_dynamic_with(img: DynamicImage, transfer: Transfer) -> Loaded {
     let bit_depth = match &img {
         DynamicImage::ImageLuma16(_)
         | DynamicImage::ImageLumaA16(_)
@@ -163,15 +187,54 @@ pub fn from_dynamic(img: DynamicImage) -> Loaded {
     let (w, h) = (img.width(), img.height());
     let image = if bit_depth == 16 {
         let rgb = img.into_rgb16();
-        ImageF32::from_srgb16(w, h, rgb.as_raw(), lut16())
+        match transfer {
+            Transfer::Linear => ImageF32::from_srgb16(w, h, rgb.as_raw(), lut16()),
+            Transfer::Encoded => from_codes(w, h, rgb.as_raw(), 65535.0),
+        }
     } else {
         let rgb = img.into_rgb8();
-        ImageF32::from_srgb8(w, h, rgb.as_raw())
+        match transfer {
+            Transfer::Linear => ImageF32::from_srgb8(w, h, rgb.as_raw()),
+            Transfer::Encoded => from_codes(w, h, rgb.as_raw(), 255.0),
+        }
     };
     Loaded {
         image,
         bit_depth,
         meta: Metadata::default(),
+    }
+}
+
+/// Code values divided by `max` (no transfer curve).
+fn from_codes<T: Copy + Into<f32>>(w: u32, h: u32, rgb: &[T], max: f32) -> ImageF32 {
+    let mut img = ImageF32::new(w, h);
+    for (p, c) in img.data.iter_mut().zip(rgb.as_chunks::<3>().0) {
+        *p = [c[0].into() / max, c[1].into() / max, c[2].into() / max];
+    }
+    img
+}
+
+/// 8-bit sRGB code values of an image (encoded with the sRGB curve when the values are linear).
+fn codes8(img: &ImageF32, t: Transfer) -> Vec<u8> {
+    match t {
+        Transfer::Linear => img.to_srgb8(),
+        Transfer::Encoded => img
+            .data
+            .iter()
+            .flat_map(|p| p.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8))
+            .collect(),
+    }
+}
+
+/// 16-bit sRGB code values of an image (encoded with the sRGB curve when the values are linear).
+fn codes16(img: &ImageF32, t: Transfer) -> Vec<u16> {
+    match t {
+        Transfer::Linear => img.to_srgb16(),
+        Transfer::Encoded => img
+            .data
+            .iter()
+            .flat_map(|p| p.map(|v| (v.clamp(0.0, 1.0) * 65535.0).round() as u16))
+            .collect(),
     }
 }
 
@@ -328,18 +391,17 @@ fn save_other<W: std::io::Write>(
             );
             attach_meta(&mut enc, meta);
             enc.write_image(
-                &img.to_srgb8(),
+                &codes8(img, opt.transfer),
                 img.w,
                 img.h,
                 image::ExtendedColorType::Rgb8,
             )?;
         }
         (Format::Png, 16) => {
-            // PNG stores 16-bit samples big-endian.
-            let bytes: Vec<u8> = img
-                .to_srgb16()
+            // `write_image` takes 16-bit samples in native byte order and writes them big-endian itself.
+            let bytes: Vec<u8> = codes16(img, opt.transfer)
                 .iter()
-                .flat_map(|v| v.to_be_bytes())
+                .flat_map(|v| v.to_ne_bytes())
                 .collect();
             let mut enc = image::codecs::png::PngEncoder::new(&mut *out);
             attach_meta(&mut enc, meta);
@@ -349,7 +411,7 @@ fn save_other<W: std::io::Write>(
             let mut enc = image::codecs::png::PngEncoder::new(&mut *out);
             attach_meta(&mut enc, meta);
             enc.write_image(
-                &img.to_srgb8(),
+                &codes8(img, opt.transfer),
                 img.w,
                 img.h,
                 image::ExtendedColorType::Rgb8,
@@ -381,9 +443,9 @@ fn write_tiff_ifd<W: std::io::Write + std::io::Seek>(
 ) -> Result<()> {
     use tiff::encoder::colortype::{RGB16, RGB8};
     if bit_depth == 16 {
-        write_tiff::<RGB16, W>(enc, img, &img.to_srgb16(), opt, meta, settings)
+        write_tiff::<RGB16, W>(enc, img, &codes16(img, opt.transfer), opt, meta, settings)
     } else {
-        write_tiff::<RGB8, W>(enc, img, &img.to_srgb8(), opt, meta, settings)
+        write_tiff::<RGB8, W>(enc, img, &codes8(img, opt.transfer), opt, meta, settings)
     }
 }
 
@@ -435,6 +497,54 @@ mod tests {
         let dir = std::env::temp_dir().join("azo-io-tests");
         std::fs::create_dir_all(&dir).unwrap();
         dir.join(name)
+    }
+
+    #[test]
+    fn png16_round_trip_keeps_the_colours() {
+        let mut img = ImageF32::new(4, 1);
+        img.data = vec![
+            [0.1, 0.2, 0.3],
+            [0.5, 0.6, 0.7],
+            [0.9, 0.01, 0.4],
+            [1.0, 0.0, 0.25],
+        ];
+        let p = temp("probe16.png");
+        save(&p, &img, SaveOptions::default()).unwrap();
+        let back = load(&p).unwrap().image;
+        for (a, b) in back.data.iter().zip(&img.data) {
+            for c in 0..3 {
+                assert!((a[c] - b[c]).abs() < 1e-3, "{a:?} vs {b:?}");
+            }
+        }
+    }
+
+    /// Encoded values: open → save unchanged is bit-identical for 8- and 16-bit files.
+    #[test]
+    fn encoded_round_trip_is_bit_identical() {
+        for (depth, name) in [(16u8, "enc16.tif"), (8, "enc8.png"), (16, "enc16.png")] {
+            let (w, h) = (37u32, 23u32);
+            let mut img = ImageF32::new(w, h);
+            for (i, p) in img.data.iter_mut().enumerate() {
+                let c = (i as u32).wrapping_mul(2_654_435_761);
+                let max = if depth == 16 { 65535.0 } else { 255.0 };
+                *p = [c & 0xffff, (c >> 7) & 0xffff, (c >> 13) & 0xffff]
+                    .map(|v| ((v % (max as u32 + 1)) as f32) / max);
+            }
+            let opt = SaveOptions {
+                bit_depth: depth,
+                transfer: Transfer::Encoded,
+                ..Default::default()
+            };
+            let p = temp(name);
+            save(&p, &img, opt).unwrap();
+            let back = load_with(&p, Transfer::Encoded).unwrap();
+            let p2 = temp(&format!("again_{name}"));
+            save(&p2, &back.image, opt).unwrap();
+            assert_eq!(back.image, img, "{name}");
+            let a = load_with(&p, Transfer::Encoded).unwrap().image;
+            let b = load_with(&p2, Transfer::Encoded).unwrap().image;
+            assert_eq!(a, b, "{name}");
+        }
     }
 
     #[test]
