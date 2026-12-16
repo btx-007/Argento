@@ -1,7 +1,5 @@
-//! Local adjustments (BUILD_PLAN §7). The settings types live in [`crate::settings`] (`LocalAdj`,
-//! `LocalShape`, …); this module turns them into masks ([`mask`]) and those into the `delta` part of the
-//! parameter fields ([`field::Field`]) the tone filters take.
+//! Local adjustments (BUILD_PLAN §7). The settings types live in [`crate::settings`]; the shared mask
+//! maths in `azo_core::local`.
 
-pub mod b64;
-pub mod field;
+pub use azo_core::local::{b64, field};
 pub mod mask;

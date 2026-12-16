@@ -20,19 +20,14 @@
 
 extern crate alloc;
 
-pub mod blur;
-pub mod color;
+pub use azo_core::{blur, color, image, math, noise, par, tables};
+
 pub mod filters;
-pub mod image;
 pub mod lite;
 pub mod local;
-pub mod math;
-pub mod noise;
-pub mod par;
 pub mod pipeline;
 pub mod presets;
 pub mod settings;
-pub mod tables;
 
 pub use image::{GrayF32, ImageF32};
 pub use local::field::Field;

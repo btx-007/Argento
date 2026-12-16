@@ -30,7 +30,8 @@ fn images() -> Vec<(&'static str, ImageF32)> {
                     let d = ((hue - o).rem_euclid(6.0) - 3.0).abs();
                     (d - 1.0).clamp(0.0, 1.0)
                 };
-                [c(0.0), c(2.0), c(4.0)].map(|v| (v * (1.0 - fy) + fy * 0.5) * (0.2 + 0.8 * (1.0 - fy)))
+                [c(0.0), c(2.0), c(4.0)]
+                    .map(|v| (v * (1.0 - fy) + fy * 0.5) * (0.2 + 0.8 * (1.0 - fy)))
             };
             a.data[(y * w + x) as usize] = px;
         }
@@ -171,7 +172,13 @@ fn golden_hashes_unchanged() {
         // Proxy + full-resolution path (measurements carried over).
         let s = &cases[5].1;
         let out = render_via_proxy(img, s, 40);
-        writeln!(report, "{iname} | proxy {} | {:016x}", cases[5].0, hash(&out)).unwrap();
+        writeln!(
+            report,
+            "{iname} | proxy {} | {:016x}",
+            cases[5].0,
+            hash(&out)
+        )
+        .unwrap();
     }
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden_hashes.txt");
     if std::env::var_os("GOLDEN_UPDATE").is_some() || !std::path::Path::new(path).exists() {

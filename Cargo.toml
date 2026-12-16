@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/azo-core",
     "crates/silverazo-core",
     "crates/silverazo-io",
     "crates/silverazo-cli",
@@ -17,6 +18,7 @@ edition = "2021"
 license = "Apache-2.0"
 
 [workspace.dependencies]
+azo-core = { path = "crates/azo-core", default-features = false }
 silverazo-core = { path = "crates/silverazo-core" }
 silverazo-io = { path = "crates/silverazo-io" }
 silverazo-photocraft = { path = "crates/silverazo-photocraft" }
@@ -32,6 +34,8 @@ codegen-units = 4
 [profile.dev.package."*"]
 opt-level = 3
 [profile.dev.package.silverazo-core]
+opt-level = 3
+[profile.dev.package.azo-core]
 opt-level = 3
 [profile.dev.package.silverazo-ai]
 opt-level = 3
