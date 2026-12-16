@@ -3,6 +3,5 @@
 
 pub use azo_core::filters::*;
 
-pub mod bw;
 pub mod film;
 pub mod selective_color;

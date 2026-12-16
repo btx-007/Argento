@@ -1,4 +1,5 @@
-//! B&W conversion with colour filter and film sensitivity (BUILD_PLAN §6.1, manual p.391, p.396).
+//! B&W conversion with colour filter and film sensitivity (Silverazo BUILD_PLAN §6.1, manual p.391, p.396).
+//! Shared: Silverazo converts with it, Colorazo's Black & White filter (its BUILD_PLAN §6.1) uses the same formula.
 //!
 //! Per pixel, from linear RGB: HSV hue `H`, saturation `Sat`, `Y = luma709`.
 //! * Colour filter: `g_cf = 1 + 0.8 · strength · Sat · cos(H − hue)` (same hue → brighter, complementary → darker).

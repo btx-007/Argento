@@ -3,6 +3,7 @@
 pub mod basic;
 pub mod borders;
 pub mod burn;
+pub mod bw;
 
 pub mod curves;
 

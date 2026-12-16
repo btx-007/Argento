@@ -191,6 +191,19 @@ pub fn structure(l: &mut GrayF32, p: &StructureParams) {
     }
 }
 
+/// Structure with a free blur radius: `L += clamp(1.5 · t · (L − gaussian(L, σ)), ±0.25)`, σ = `sigma_pct` % of
+/// the short side. The same formula as the structure slider of [`structure`] (which has σ = 0.6 %); Colorazo's
+/// local-contrast filters use other radii. A field that is 0 everywhere leaves `l` untouched.
+pub fn structure_at(l: &mut GrayF32, t: &Field, sigma_pct: f32, radii: Radii) {
+    if t.is_zero() {
+        return;
+    }
+    let blur = gaussian_blur(l, radii.px(sigma_pct, l));
+    map_field(l, t, |i, v, t| {
+        clamp01(v + (1.5 * t * (v - blur.data[i])).clamp(-0.25, 0.25))
+    });
+}
+
 /// Tonality protection, `ps`, `ph` as fractions 0..1:
 /// * shadows, for `L < 0.2`: `L += ps · (0.2·(L/0.2)^0.6 − L)` (lifts and opens dense blacks)
 /// * highlights, for `L > 0.8`: `L −= ph · (L − (1 − 0.2·((1−L)/0.2)^0.6))`
@@ -391,6 +404,20 @@ mod tests {
             },
         );
         assert!(tex(&fine) > tex(&orig));
+
+        // structure_at with σ = 0.6 % is exactly the structure slider.
+        let mut a = orig.clone();
+        structure(&mut a, &sp(0.7));
+        let mut b = orig.clone();
+        structure_at(&mut b, &c(0.7), 0.6, Radii::default());
+        assert_eq!(a, b);
+        // A wider radius changes the result; 0 changes nothing.
+        let mut wide = orig.clone();
+        structure_at(&mut wide, &c(0.7), 3.0, Radii::default());
+        assert_ne!(wide, a);
+        let mut none = orig.clone();
+        structure_at(&mut none, &c(0.0), 3.0, Radii::default());
+        assert_eq!(none, orig);
     }
 
     #[test]
