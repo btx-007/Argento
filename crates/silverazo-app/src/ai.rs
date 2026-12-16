@@ -546,7 +546,7 @@ mod tests {
             PathBuf::from(env("SILVERAZO_TEST_PHOTO")),
             PathBuf::from(env("SILVERAZO_TEST_OUT")),
         );
-        let full = Arc::new(silverazo_io::load(&photo).unwrap().image);
+        let full = Arc::new(azo_io::load(&photo).unwrap().image);
         let proxy = full.downscale_to(1600);
         let mut ai = AiState::with_dir(models, || {});
         let mut s = Settings::neutral();
@@ -587,7 +587,7 @@ mod tests {
         assert_eq!(back.local.list, s.local.list);
         let save = |name: &str, s: &Settings| {
             let img = crate::tasks::render_full(&proxy, &proxy, s);
-            silverazo_io::save(&out.join(name), &img, Default::default()).unwrap();
+            azo_io::save(&out.join(name), &img, Default::default()).unwrap();
         };
         let mut off = s.clone();
         off.local.enabled = false;

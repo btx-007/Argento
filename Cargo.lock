@@ -240,6 +240,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "azo-io"
+version = "0.2.2"
+dependencies = [
+ "anyhow",
+ "azo-core",
+ "image",
+ "tiff",
+]
+
+[[package]]
 name = "base64"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3836,6 +3846,7 @@ version = "0.2.2"
 dependencies = [
  "anyhow",
  "arboard",
+ "azo-io",
  "chrono",
  "crossbeam-channel",
  "directories",
@@ -3850,7 +3861,6 @@ dependencies = [
  "serde_json",
  "silverazo-ai",
  "silverazo-core",
- "silverazo-io",
  "silverazo-photocraft",
  "tray-icon",
  "windows-sys 0.61.2",
@@ -3862,10 +3872,10 @@ name = "silverazo-cli"
 version = "0.2.2"
 dependencies = [
  "anyhow",
+ "azo-io",
  "clap",
  "serde_json",
  "silverazo-core",
- "silverazo-io",
  "winresource",
 ]
 
@@ -3890,16 +3900,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "silverazo-io"
-version = "0.2.2"
-dependencies = [
- "anyhow",
- "image",
- "silverazo-core",
- "tiff",
-]
-
-[[package]]
 name = "silverazo-launch"
 version = "0.2.2"
 dependencies = [
@@ -3913,13 +3913,13 @@ name = "silverazo-photocraft"
 version = "0.2.2"
 dependencies = [
  "anyhow",
+ "azo-io",
  "directories",
  "hex",
  "serde",
  "serde_json",
  "sha2",
  "silverazo-core",
- "silverazo-io",
  "windows-sys 0.61.2",
 ]
 

@@ -33,10 +33,10 @@ fn main() -> Result<()> {
         let path = cfg
             .exchange_dir
             .join(format!("silverazo_check_{depth}.tif"));
-        silverazo_io::save(
+        azo_io::save(
             &path,
             &src,
-            silverazo_io::SaveOptions {
+            azo_io::SaveOptions {
                 bit_depth: depth,
                 dpi: Some(300.0),
                 ..Default::default()
@@ -55,7 +55,7 @@ fn main() -> Result<()> {
         let t = Instant::now();
         let f = client::fetch_active(&cfg)?;
         let t_export = t.elapsed();
-        let loaded = silverazo_io::load(&f.path)?;
+        let loaded = azo_io::load(&f.path)?;
         let proxy = loaded.image.downscale_to(1600);
         let t_total = t.elapsed();
         println!(
@@ -80,10 +80,10 @@ fn main() -> Result<()> {
             *p = [y, y, y];
         }
         let rp = client::result_path(&cfg);
-        silverazo_io::save(
+        azo_io::save(
             &rp,
             &out,
-            silverazo_io::SaveOptions {
+            azo_io::SaveOptions {
                 bit_depth: if f.depth >= 16 { 16 } else { 8 },
                 dpi: Some(f.dpi),
                 ..Default::default()

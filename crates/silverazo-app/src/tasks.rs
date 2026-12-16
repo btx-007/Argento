@@ -3,9 +3,9 @@
 //! [`Msg`] through one channel; the UI drains that channel every frame.
 
 use anyhow::Result;
+use azo_io::SaveOptions;
 use crossbeam_channel::Sender;
 use silverazo_core::{pipeline, ImageF32, RenderCtx, Settings};
-use silverazo_io::SaveOptions;
 use silverazo_photocraft::config::INSTANCE_PORT;
 use silverazo_photocraft::{FetchedImage, LinkConfig, LinkError};
 use std::path::PathBuf;
@@ -29,7 +29,7 @@ pub struct LoadedImage {
     pub proxy: Arc<ImageF32>,
     pub bit_depth: u8,
     /// ICC profile and EXIF of the opened file, written into saved files.
-    pub meta: Arc<silverazo_io::Metadata>,
+    pub meta: Arc<azo_io::Metadata>,
     pub name: String,
     pub origin: Origin,
     /// Camera, lens, focal length, ISO, shutter and aperture from EXIF ("" when unknown).
@@ -51,7 +51,7 @@ pub struct SaveJob {
     pub settings: Settings,
     pub path: PathBuf,
     pub bit_depth: u8,
-    pub meta: Arc<silverazo_io::Metadata>,
+    pub meta: Arc<azo_io::Metadata>,
     /// Also store the original pixels and the settings in the TIFF (BUILD_PLAN §10).
     pub edit_later: bool,
 }
@@ -97,7 +97,7 @@ where
     });
 }
 
-fn loaded(l: silverazo_io::Loaded, name: String, origin: Origin) -> Msg {
+fn loaded(l: azo_io::Loaded, name: String, origin: Origin) -> Msg {
     let proxy = l.image.downscale_to(PROXY_LONG_EDGE);
     let exif_summary = l.meta.exif.as_deref().map(exif_summary).unwrap_or_default();
     Msg::Loaded(Box::new(LoadedImage {
@@ -156,16 +156,17 @@ pub fn exif_summary(raw: &[u8]) -> String {
 
 /// Opens a file. `add`: keep the images already open (several files opened at once).
 pub fn open_file(path: PathBuf, add: bool) -> Result<Msg> {
-    let l = silverazo_io::load(&path)?;
+    let l = azo_io::load(&path)?;
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     // A "Save and edit later" TIFF also carries the original and the settings. A broken or unreadable
-    // edit-later part only means the file opens as a plain image.
-    let later = silverazo_io::read_edit_later(&path)
+    // edit-later part only means the file opens as a plain image. So does another azo app's edit.
+    let later = azo_io::read_edit_later(&path)
         .ok()
         .flatten()
+        .filter(|e| e.tag == azo_io::SILVERAZO_TAG)
         .and_then(|e| {
             let s: Settings = serde_json::from_str(&e.settings_json).ok()?;
             let Msg::Loaded(orig) = loaded(e.original, name.clone(), Origin::File(path.clone()))
@@ -185,7 +186,7 @@ pub fn open_file(path: PathBuf, add: bool) -> Result<Msg> {
 pub fn fetch_from_photocraft() -> Result<Msg> {
     let cfg = LinkConfig::load();
     let f = silverazo_photocraft::fetch_active(&cfg)?;
-    let l = silverazo_io::load(&f.path)?;
+    let l = azo_io::load(&f.path)?;
     let name = format!("{} (PhotoCraft)", f.doc_name);
     Ok(loaded(l, name, Origin::PhotoCraft(f)))
 }
@@ -197,7 +198,7 @@ pub fn paste_clipboard() -> Result<Msg> {
             "The clipboard holds no image. In PhotoCraft: Select All, then Copy (or Copy Merged)."
         )
     })?;
-    let l = silverazo_io::from_rgba8(img.width as u32, img.height as u32, img.bytes.into_owned())?;
+    let l = azo_io::from_rgba8(img.width as u32, img.height as u32, img.bytes.into_owned())?;
     Ok(loaded(l, "Clipboard image".into(), Origin::Clipboard))
 }
 
@@ -217,17 +218,18 @@ pub fn save_one(job: &SaveJob) -> Result<()> {
     };
     if job.edit_later {
         let json = serde_json::to_string(&job.settings)?;
-        silverazo_io::save_edit_later(
+        azo_io::save_edit_later(
             &job.path,
             &out,
             opt,
             &job.meta,
             &job.full,
             job.bit_depth,
+            azo_io::SILVERAZO_TAG,
             &json,
         )
     } else {
-        silverazo_io::save_with_meta(&job.path, &out, opt, &job.meta)
+        azo_io::save_with_meta(&job.path, &out, opt, &job.meta)
     }
 }
 
@@ -293,14 +295,14 @@ pub fn quick_export(
     path: PathBuf,
     format: crate::prefs::ExportFormat,
     jpeg_quality: u8,
-    meta: Arc<silverazo_io::Metadata>,
+    meta: Arc<azo_io::Metadata>,
 ) -> Result<Msg> {
     let out = render_full(&full, &proxy, &s);
     let bit_depth = match format {
         crate::prefs::ExportFormat::Tiff16 => 16,
         _ => 8,
     };
-    silverazo_io::save_with_meta(
+    azo_io::save_with_meta(
         &path,
         &out,
         SaveOptions {
@@ -327,7 +329,7 @@ pub fn apply_to_photocraft(
     let out = render_full(&full, &proxy, &s);
     let cfg = LinkConfig::load();
     let path = silverazo_photocraft::result_path(&cfg);
-    silverazo_io::save(
+    azo_io::save(
         &path,
         &out,
         SaveOptions {

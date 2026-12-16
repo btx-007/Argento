@@ -765,7 +765,7 @@ impl SilverazoApp {
     }
 
     fn is_tiff(p: &std::path::Path) -> bool {
-        silverazo_io::Format::from_path(p).ok() == Some(silverazo_io::Format::Tiff)
+        azo_io::Format::from_path(p).ok() == Some(azo_io::Format::Tiff)
     }
 
     fn save_job(doc: &Doc, settings: &Settings, path: PathBuf, edit_later: bool) -> tasks::SaveJob {
@@ -925,7 +925,7 @@ impl SilverazoApp {
         else {
             return;
         };
-        match silverazo_io::load(&path) {
+        match azo_io::load(&path) {
             Ok(img) => {
                 let mask = silverazo_core::local::mask::mask_from_image(&img.image);
                 let name = path

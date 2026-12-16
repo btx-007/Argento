@@ -22,6 +22,6 @@ windows-sys = { version = "0.61", features = [
 
 [dev-dependencies]
 silverazo-core = { workspace = true }
-silverazo-io = { workspace = true }
+azo-io = { workspace = true }
 sha2 = "0.10"
 hex = "0.4"

@@ -1,4 +1,4 @@
-//! Image file input/output for Silverazo.
+//! Image file input/output shared by the azo apps (Silverazo, Colorazo).
 //!
 //! * Open: JPEG, PNG, TIFF (8/16-bit; grey promoted to RGB; alpha dropped).
 //! * Save: TIFF 8/16-bit (LZW), JPEG (quality 1..100, default 90), PNG 8/16-bit. Format from the extension.
@@ -8,9 +8,9 @@
 //! PNG. (EXIF in TIFF needs a separate EXIF directory, which the `tiff` encoder cannot write yet.)
 
 use anyhow::{bail, Context, Result};
+use azo_core::color::srgb16_to_linear_lut;
+use azo_core::ImageF32;
 use image::{DynamicImage, ImageEncoder};
-use silverazo_core::color::srgb16_to_linear_lut;
-use silverazo_core::ImageF32;
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::Path;
@@ -81,18 +81,27 @@ impl Default for SaveOptions {
 
 /// Added to "cannot open" messages so the user knows what does work.
 const UNSUPPORTED_HINT: &str =
-    "Silverazo opens RGB or greyscale JPEG, PNG and TIFF files with 8 or 16 bits \
+    "The program opens RGB or greyscale JPEG, PNG and TIFF files with 8 or 16 bits \
 per channel; CMYK, Lab and 32-bit files are not supported. Convert the file to 16-bit RGB first.";
 
-/// Private TIFF tag that holds the settings of a "Save and edit later" file (BUILD_PLAN §10).
-pub const EDIT_LATER_TAG: u16 = 65000;
+/// Private TIFF tag that holds Silverazo's settings in a "Save and edit later" file (BUILD_PLAN §10).
+pub const SILVERAZO_TAG: u16 = 65000;
+/// Private TIFF tag that holds Colorazo's settings in a "Save and edit later" file.
+pub const COLORAZO_TAG: u16 = 65001;
+/// Every known edit-later tag with the name of the app that writes it.
+pub const EDIT_LATER_TAGS: &[(u16, &str)] =
+    &[(SILVERAZO_TAG, "Silverazo"), (COLORAZO_TAG, "Colorazo")];
 
 /// What a "Save and edit later" TIFF carries besides the processed image.
 pub struct EditLater {
     /// The original pixels (second TIFF directory).
     pub original: Loaded,
-    /// The `Settings` JSON stored in tag 65000.
+    /// The settings JSON stored in the tag.
     pub settings_json: String,
+    /// The tag the settings were found in ([`SILVERAZO_TAG`] or [`COLORAZO_TAG`]).
+    pub tag: u16,
+    /// Name of the app that wrote the file ("Silverazo", "Colorazo").
+    pub app: &'static str,
 }
 
 fn lut16() -> &'static [f32] {
@@ -202,8 +211,9 @@ pub fn save_with_meta(
 }
 
 /// "Save and edit later" (BUILD_PLAN §10): a TIFF whose first directory is the processed image (what every
-/// other program shows) and whose second directory holds the original pixels plus tag 65000 with the
-/// settings JSON. Non-ASCII characters in the JSON are written as `\uXXXX` escapes (TIFF text is ASCII).
+/// other program shows) and whose second directory holds the original pixels plus the private tag `tag`
+/// ([`SILVERAZO_TAG`], [`COLORAZO_TAG`]) with the settings JSON. Non-ASCII characters in the JSON are written as `\uXXXX` escapes (TIFF text is ASCII).
+#[allow(clippy::too_many_arguments)]
 pub fn save_edit_later(
     path: &Path,
     processed: &ImageF32,
@@ -211,6 +221,7 @@ pub fn save_edit_later(
     meta: &Metadata,
     original: &ImageF32,
     original_depth: u8,
+    tag: u16,
     settings_json: &str,
 ) -> Result<()> {
     if Format::from_path(path)? != Format::Tiff {
@@ -228,7 +239,7 @@ pub fn save_edit_later(
         if original_depth >= 16 { 16 } else { 8 },
         opt,
         None,
-        Some(&json),
+        Some((tag, &json)),
     )?;
     use std::io::Write;
     out.flush()?;
@@ -236,7 +247,7 @@ pub fn save_edit_later(
 }
 
 /// Reads the edit-later part of a TIFF, if it has one. `Ok(None)` for every other file, including
-/// TIFFs without tag 65000 and non-TIFF files.
+/// TIFFs without an edit-later tag ([`EDIT_LATER_TAGS`]) and non-TIFF files.
 pub fn read_edit_later(path: &Path) -> Result<Option<EditLater>> {
     use tiff::decoder::{Decoder, DecodingResult, Limits};
     if Format::from_path(path).ok() != Some(Format::Tiff) {
@@ -251,7 +262,11 @@ pub fn read_edit_later(path: &Path) -> Result<Option<EditLater>> {
     if !d.more_images() || d.next_image().is_err() {
         return Ok(None);
     }
-    let Ok(json) = d.get_tag_ascii_string(tiff::tags::Tag::Unknown(EDIT_LATER_TAG)) else {
+    let Some((json, tag, app)) = EDIT_LATER_TAGS.iter().find_map(|&(tag, app)| {
+        d.get_tag_ascii_string(tiff::tags::Tag::Unknown(tag))
+            .ok()
+            .map(|j| (j, tag, app))
+    }) else {
         return Ok(None);
     };
     let (w, h) = d.dimensions()?;
@@ -276,6 +291,8 @@ pub fn read_edit_later(path: &Path) -> Result<Option<EditLater>> {
             },
         },
         settings_json: json,
+        tag,
+        app,
     }))
 }
 
@@ -360,7 +377,7 @@ fn write_tiff_ifd<W: std::io::Write + std::io::Seek>(
     bit_depth: u8,
     opt: SaveOptions,
     meta: Option<&Metadata>,
-    settings: Option<&str>,
+    settings: Option<(u16, &str)>,
 ) -> Result<()> {
     use tiff::encoder::colortype::{RGB16, RGB8};
     if bit_depth == 16 {
@@ -378,7 +395,7 @@ fn write_tiff<C, W>(
     data: &[C::Inner],
     opt: SaveOptions,
     meta: Option<&Metadata>,
-    settings: Option<&str>,
+    settings: Option<(u16, &str)>,
 ) -> Result<()>
 where
     C: tiff::encoder::colortype::ColorType,
@@ -401,10 +418,10 @@ where
             .encoder()
             .write_tag(tiff::tags::Tag::IccProfile, icc.as_slice())?;
     }
-    if let Some(json) = settings {
+    if let Some((tag, json)) = settings {
         image
             .encoder()
-            .write_tag(tiff::tags::Tag::Unknown(EDIT_LATER_TAG), json)?;
+            .write_tag(tiff::tags::Tag::Unknown(tag), json)?;
     }
     image.write_data(data)?;
     Ok(())
@@ -415,7 +432,7 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join("silverazo-io-tests");
+        let dir = std::env::temp_dir().join("azo-io-tests");
         std::fs::create_dir_all(&dir).unwrap();
         dir.join(name)
     }
@@ -509,6 +526,7 @@ mod tests {
                 &Metadata::default(),
                 &original,
                 depth,
+                COLORAZO_TAG,
                 &json,
             )
             .unwrap();
@@ -517,6 +535,7 @@ mod tests {
             assert_eq!(main.image.data[5][1], main.image.data[5][0], "grey result");
             let later = read_edit_later(&p).unwrap().expect("edit-later data");
             assert_eq!(later.original.bit_depth, depth);
+            assert_eq!((later.tag, later.app), (COLORAZO_TAG, "Colorazo"));
             let back: &str = &later.settings_json;
             assert!(back.is_ascii());
             assert_eq!(unescape(back), json);
