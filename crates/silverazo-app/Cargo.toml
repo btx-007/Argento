@@ -23,6 +23,7 @@ silverazo-core = { workspace = true }
 azo-io = { workspace = true }
 azo-link = { workspace = true }
 azo-ai = { workspace = true }
+azo-ui = { workspace = true }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

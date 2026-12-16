@@ -279,6 +279,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "azo-ui"
+version = "0.2.2"
+dependencies = [
+ "azo-core",
+ "egui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "base64"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3865,6 +3875,7 @@ dependencies = [
  "azo-ai",
  "azo-io",
  "azo-link",
+ "azo-ui",
  "chrono",
  "crossbeam-channel",
  "directories",

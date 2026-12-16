@@ -402,28 +402,7 @@ pub fn render_output(src: &ImageF32, s: &Settings, ctx: &RenderCtx) -> (Output, 
 pub fn render(src: &ImageF32, s: &Settings, ctx: &RenderCtx) -> ImageF32 {
     render_output(src, s, ctx).0.into_rgb()
 }
-/// A rectangle of the full-resolution image, in pixels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Region {
-    pub x: u32,
-    pub y: u32,
-    pub w: u32,
-    pub h: u32,
-}
-
-impl Region {
-    /// The region clipped to a `w × h` image.
-    pub fn clip(self, w: u32, h: u32) -> Region {
-        let x = self.x.min(w);
-        let y = self.y.min(h);
-        Region {
-            x,
-            y,
-            w: self.w.min(w - x),
-            h: self.h.min(h - y),
-        }
-    }
-}
+pub use azo_core::image::Region;
 
 /// How far (in full-resolution pixels) the blurs of the active tools reach, for rendering a region with
 /// enough surrounding context. Reaches add up because the tools run one after another. Gaussian blurs

@@ -1,12 +1,12 @@
-//! Custom widgets (BUILD_PLAN §9): the Silverazo slider, section headers, the curve editor and hue tracks.
+//! Custom widgets (Silverazo BUILD_PLAN §9): the azo slider, section headers, the curve editor and hue tracks.
 
 use crate::i18n::tr;
+use azo_core::filters::curves::CurveLut;
+use azo_core::settings::{identity_curve, Range};
 use egui::{
     pos2, vec2, Align2, Color32, CornerRadius, FontId, Id, Key, Mesh, Pos2, Rect, Response, Sense,
     Shape, Stroke, StrokeKind, Ui,
 };
-use silverazo_core::filters::curves::CurveLut;
-use silverazo_core::settings::{identity_curve, Range};
 
 /// Keyboard for a dialog: `(enter, escape)` pressed this frame. Both keys are taken, so nothing behind
 /// the dialog reacts. Enter is left alone while a text field is being typed in (its own Enter handling
@@ -335,7 +335,7 @@ pub fn paint_hue_track(painter: &egui::Painter, rect: Rect) {
 
 /// Fully saturated colour of a hue in degrees.
 pub fn hue_color(h: f32) -> Color32 {
-    let [r, g, b] = silverazo_core::filters::toning::hue_srgb(h);
+    let [r, g, b] = azo_core::filters::toning::hue_srgb(h);
     Color32::from_rgb((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8)
 }
 
@@ -648,8 +648,8 @@ pub fn outline(p: &egui::Painter, r: Rect, c: Color32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use azo_core::settings::TONE_RANGE;
     use egui::{Event, PointerButton, RawInput};
-    use silverazo_core::settings::SENSITIVITY_RANGE;
 
     /// Runs one frame with `events` and a slider bound to `value`; returns the slider's edit result.
     fn frame(ctx: &egui::Context, value: &mut f32, events: Vec<Event>, time: f64) -> Edit {
@@ -661,7 +661,7 @@ mod tests {
         };
         let mut e = Edit::default();
         let mut out = ctx.run_ui(input, |ui| {
-            e = Slider::pct("Test", SENSITIVITY_RANGE).show(ui, value);
+            e = Slider::pct("Test", TONE_RANGE).show(ui, value);
         });
         out.textures_delta.clear(); // no renderer in tests
         e
@@ -696,7 +696,7 @@ mod tests {
         // Second click shortly after: a double-click resets to the default.
         step(&mut v, vec![press(p, true)]);
         let e = step(&mut v, vec![press(p, false)]);
-        assert_eq!(v, SENSITIVITY_RANGE.default);
+        assert_eq!(v, TONE_RANGE.default);
         assert!(e.committed);
     }
 
@@ -723,6 +723,6 @@ mod tests {
         frame(&ctx, &mut v, vec![key(Key::ArrowDown, true)], 0.3);
         assert_eq!(v, -9.0);
         frame(&ctx, &mut v, vec![key(Key::PageUp, false)], 0.4);
-        assert_eq!(v, SENSITIVITY_RANGE.max);
+        assert_eq!(v, TONE_RANGE.max);
     }
 }

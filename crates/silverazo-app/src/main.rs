@@ -16,8 +16,8 @@ mod prefs;
 mod render;
 mod tasks;
 mod tray;
-mod view;
-mod widgets;
+// Shared GUI parts (the azo apps use the same ones).
+use azo_ui::{view, widgets};
 
 use std::path::PathBuf;
 

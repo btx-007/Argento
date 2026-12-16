@@ -170,6 +170,29 @@ impl GrayF32 {
     }
 }
 
+/// A rectangle of the full-resolution image, in pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Region {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+}
+
+impl Region {
+    /// The region clipped to a `w × h` image.
+    pub fn clip(self, w: u32, h: u32) -> Region {
+        let x = self.x.min(w);
+        let y = self.y.min(h);
+        Region {
+            x,
+            y,
+            w: self.w.min(w - x),
+            h: self.h.min(h - y),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

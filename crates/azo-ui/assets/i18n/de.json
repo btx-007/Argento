@@ -1,0 +1,20 @@
+{
+  "dialog.enter_hint": "Eingabetaste",
+  "dialog.esc_hint": "Esc-Taste",
+  "curve.hint": "Klicken fügt einen Punkt hinzu, Ziehen verschiebt ihn, Doppelklick entfernt ihn",
+  "prefs.use_last": "Zuletzt verwendet",
+  "section.close": "Diesen Filter samt Einstellungen entfernen. Strg+Z oder + Filter hinzufügen holt ihn zurück.",
+  "section.hide_global": "Die Einstellungen dieses Abschnitts für das ganze Bild ausblenden; Kontrollpunkte, -linien und -polygone wirken weiter",
+  "section.reset": "Diesen Abschnitt zurücksetzen",
+  "section.switch": "Diesen Abschnitt ein- oder ausschalten",
+  "slider.hint": "Doppelklick setzt zurück · ↑/↓ schrittweise (Umschalt ×10) · Bild↑/Bild↓ für Max/Min",
+  "slider.type_hint": "Klicken, um einen Wert einzugeben",
+  "view.after": "Nachher",
+  "view.before": "Vorher",
+  "view.drop_here": "Bild öffnen oder hier ablegen",
+  "view.place_center": "Ins Bild klicken, um die Vignettenmitte zu setzen (Esc bricht ab)",
+  "view.side_toggle": "Zwischen links/rechts und oben/unten wechseln",
+  "view.split_toggle": "Zwischen senkrechter und waagerechter Teilung wechseln",
+  "zoom.fill": "Füllen",
+  "zoom.fit": "Einpassen"
+}
