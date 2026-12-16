@@ -21,7 +21,7 @@ copyright = "Apache-2.0"
 [dependencies]
 silverazo-core = { workspace = true }
 azo-io = { workspace = true }
-silverazo-photocraft = { workspace = true }
+azo-link = { workspace = true }
 silverazo-ai = { path = "../silverazo-ai" }
 anyhow = { workspace = true }
 serde_json = { workspace = true }

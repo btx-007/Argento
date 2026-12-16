@@ -5,10 +5,12 @@
 //! `app.save` writing a file, and `ui.drop` starting a job that places a layer (or, in the failure mode,
 //! opens the file as a new tab). No real PhotoCraft is needed, so these run in CI.
 
+use azo_link::client::{self, LinkError, PcClient};
+use azo_link::SILVERAZO;
 use serde_json::{json, Value};
-use silverazo_photocraft::client::{self, LinkError, PcClient, LAYER_NAME};
-use silverazo_photocraft::launch::open_files;
-use silverazo_photocraft::LinkConfig;
+const LAYER_NAME: &str = SILVERAZO.layer_name;
+use azo_link::launch::open_files;
+use azo_link::LinkConfig;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -104,7 +106,7 @@ impl Mock {
     /// Writes a result file where the app writes it before `send_back`.
     fn result_file(&self) -> PathBuf {
         std::fs::create_dir_all(&self.cfg.exchange_dir).unwrap();
-        let p = client::result_path(&self.cfg);
+        let p = client::result_path(&self.cfg, &SILVERAZO);
         std::fs::write(&p, b"result").unwrap();
         p
     }
@@ -289,7 +291,7 @@ fn not_running_is_reported_plainly() {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         l.local_addr().unwrap().port()
     };
-    let e = client::fetch_active(&cfg).unwrap_err();
+    let e = client::fetch_active(&cfg, &SILVERAZO).unwrap_err();
     assert!(
         matches!(link_error(&e), Some(LinkError::NotRunning)),
         "{e:#}"
@@ -311,7 +313,7 @@ fn wrong_token_is_refused() {
 fn fetch_exports_the_active_document() {
     let mock = Mock::start(vec![Doc::photo("other.tif"), Doc::photo("dog.jpg")]);
     mock.state.lock().unwrap().active = 1;
-    let f = client::fetch_active(&mock.cfg).unwrap();
+    let f = client::fetch_active(&mock.cfg, &SILVERAZO).unwrap();
     assert_eq!(f.doc_name, "dog.jpg");
     assert_eq!((f.width, f.height, f.depth), (6000, 4000, 16));
     assert_eq!(f.dpi, 300.0);
@@ -325,7 +327,7 @@ fn fetch_exports_the_active_document() {
 #[test]
 fn fetch_without_a_document_says_so() {
     let mock = Mock::start(vec![]);
-    let e = client::fetch_active(&mock.cfg).unwrap_err();
+    let e = client::fetch_active(&mock.cfg, &SILVERAZO).unwrap_err();
     assert!(
         matches!(link_error(&e), Some(LinkError::NoDocument)),
         "{e:#}"
@@ -335,7 +337,7 @@ fn fetch_without_a_document_says_so() {
 #[test]
 fn apply_adds_one_layer_in_one_undo_step() {
     let mock = Mock::start(vec![Doc::photo("dog.jpg")]);
-    let from = client::fetch_active(&mock.cfg).unwrap();
+    let from = client::fetch_active(&mock.cfg, &SILVERAZO).unwrap();
     let file = mock.result_file();
     client::send_back(&mock.cfg, &file, &from).unwrap();
 
@@ -356,7 +358,7 @@ fn apply_adds_one_layer_in_one_undo_step() {
 #[test]
 fn apply_refuses_when_another_document_is_active() {
     let mock = Mock::start(vec![Doc::photo("dog.jpg"), Doc::photo("cat.jpg")]);
-    let from = client::fetch_active(&mock.cfg).unwrap();
+    let from = client::fetch_active(&mock.cfg, &SILVERAZO).unwrap();
     mock.state.lock().unwrap().active = 1;
     let file = mock.result_file();
     let e = client::send_back(&mock.cfg, &file, &from).unwrap_err();
@@ -372,7 +374,7 @@ fn apply_refuses_when_another_document_is_active() {
 #[test]
 fn a_drop_that_opens_a_tab_is_undone_and_reported() {
     let mock = Mock::start(vec![Doc::photo("dog.jpg")]);
-    let from = client::fetch_active(&mock.cfg).unwrap();
+    let from = client::fetch_active(&mock.cfg, &SILVERAZO).unwrap();
     mock.state.lock().unwrap().drop_opens_tab = true;
     let file = mock.result_file();
     let e = client::send_back(&mock.cfg, &file, &from).unwrap_err();
@@ -388,7 +390,7 @@ fn a_drop_that_opens_a_tab_is_undone_and_reported() {
 #[test]
 fn a_tab_left_from_an_earlier_failure_is_closed_first() {
     let mock = Mock::start(vec![Doc::photo("dog.jpg")]);
-    let from = client::fetch_active(&mock.cfg).unwrap();
+    let from = client::fetch_active(&mock.cfg, &SILVERAZO).unwrap();
     let file = mock.result_file();
     {
         let mut s = mock.state.lock().unwrap();
@@ -407,7 +409,7 @@ fn cancel_needs_no_photocraft_call() {
     // Cancel in Silverazo never contacts PhotoCraft: after a fetch, the document is exactly as before and
     // only read-only methods were used.
     let mock = Mock::start(vec![Doc::photo("dog.jpg")]);
-    client::fetch_active(&mock.cfg).unwrap();
+    client::fetch_active(&mock.cfg, &SILVERAZO).unwrap();
     let calls = mock.calls();
     assert!(
         calls.iter().all(|c| matches!(

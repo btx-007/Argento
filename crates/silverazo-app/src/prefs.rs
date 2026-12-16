@@ -2,10 +2,10 @@
 //! (`%APPDATA%\silverazo\Silverazo\config\prefs.json` on Windows), and the Preferences window.
 
 use crate::i18n::{tr, LANGUAGES};
+use azo_link::LinkConfig;
 use egui::Color32;
 use serde::{Deserialize, Serialize};
 use silverazo_core::settings::ReferenceImage;
-use silverazo_photocraft::LinkConfig;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]

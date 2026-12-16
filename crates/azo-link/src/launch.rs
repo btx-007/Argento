@@ -22,7 +22,7 @@ pub fn is_linked_running(cfg: &LinkConfig) -> bool {
     PcClient::connect(cfg).is_ok()
 }
 
-/// Starts PhotoCraft linked to Silverazo unless it is already running. Tries the configured port, then the
+/// Starts PhotoCraft linked to the azo apps unless it is already running. Tries the configured port, then the
 /// next ten ports if PhotoCraft exits because the port is busy. Saves the config.
 pub fn start_linked(cfg: &mut LinkConfig) -> Result<Started> {
     if is_linked_running(cfg) {
@@ -127,7 +127,7 @@ pub fn open_files(cfg: &LinkConfig, files: &[PathBuf]) -> Result<Vec<String>> {
             .map_err(|e| {
                 if e.to_string().contains("read root") {
                     anyhow::anyhow!(
-                        "This PhotoCraft window was started by an older Silverazo and may only open files from \
+                        "This PhotoCraft window was started by an older azo app and may only open files from \
                          the exchange folder. Close PhotoCraft and try again."
                     )
                 } else {

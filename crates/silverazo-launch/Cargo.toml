@@ -10,7 +10,7 @@ name = "silverazo-launch"
 path = "src/main.rs"
 
 [dependencies]
-silverazo-photocraft = { workspace = true }
+azo-link = { workspace = true }
 anyhow = { workspace = true }
 
 # Windows: name, version and icon inside the .exe (build.rs).

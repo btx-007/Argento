@@ -8,9 +8,9 @@
 //! runs `auth.challenge`, then sends `<method>` with several HMAC proof shapes until one is accepted.
 
 use anyhow::{Context, Result};
+use azo_link::{detect, transport::Transport};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use silverazo_photocraft::{detect, transport::Transport};
 use std::time::Duration;
 
 fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {

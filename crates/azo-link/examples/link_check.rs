@@ -1,6 +1,6 @@
 //! Phase 8 acceptance run against a real PhotoCraft (BUILD_PLAN §12):
 //!
-//! `cargo run --release -p silverazo-photocraft --example link_check`
+//! `cargo run --release -p azo-link --example link_check`
 //!
 //! 1. Starts a linked PhotoCraft (`--new-instance`, so a PhotoCraft the user has open is not touched).
 //! 2. For an 8-bit and a 16-bit 24-megapixel test image: opens it in PhotoCraft, then times the fetch the
@@ -12,11 +12,13 @@
 //! Note: the drop step briefly moves the mouse pointer onto PhotoCraft's canvas and back.
 
 use anyhow::{ensure, Context, Result};
+use azo_core::ImageF32;
+use azo_link::client::{self, PcClient};
+use azo_link::SILVERAZO;
 use serde_json::json;
-use silverazo_core::ImageF32;
-use silverazo_photocraft::client::{self, PcClient, LAYER_NAME};
-use silverazo_photocraft::launch;
-use silverazo_photocraft::LinkConfig;
+const LAYER_NAME: &str = SILVERAZO.layer_name;
+use azo_link::launch;
+use azo_link::LinkConfig;
 use std::time::Instant;
 
 fn main() -> Result<()> {
@@ -53,7 +55,7 @@ fn main() -> Result<()> {
 
         // Fetch, as Silverazo does after Ctrl+Alt+A.
         let t = Instant::now();
-        let f = client::fetch_active(&cfg)?;
+        let f = client::fetch_active(&cfg, &SILVERAZO)?;
         let t_export = t.elapsed();
         let loaded = azo_io::load(&f.path)?;
         let proxy = loaded.image.downscale_to(1600);
@@ -79,7 +81,7 @@ fn main() -> Result<()> {
             let y = 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
             *p = [y, y, y];
         }
-        let rp = client::result_path(&cfg);
+        let rp = client::result_path(&cfg, &SILVERAZO);
         azo_io::save(
             &rp,
             &out,

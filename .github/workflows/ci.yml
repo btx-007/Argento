@@ -1,5 +1,5 @@
 # Same checks as scripts/check.ps1 (AGENTS.md rule 2), on every push and pull request.
-# The PhotoCraft link is tested against the mock server in crates/silverazo-photocraft/tests (no PhotoCraft needed).
+# The PhotoCraft link is tested against the mock server in crates/azo-link/tests (no PhotoCraft needed).
 name: CI
 
 on:

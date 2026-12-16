@@ -1,16 +1,22 @@
 //! Link configuration shared by the launcher and the app: where PhotoCraft is, which port and token file
 //! the control channel uses, and the exchange folder (automation read + write root).
 //!
-//! Stored as JSON in the OS config dir: `%APPDATA%\silverazo\Silverazo\config\link.json` on Windows.
+//! **One linked PhotoCraft for all azo apps.** PhotoCraft takes only one automation write root, so every
+//! azo app uses the same shared folder [`shared_dir`] (`%APPDATA%\azo-link` on Windows): `link.json`,
+//! the token file `pc.token`, the `exchange` folder, the lock file and `launch.log`.
+//!
+//! Up to Silverazo 0.2.x the link lived in Silverazo's own config folder; [`migrate_to_shared`] copies
+//! that `link.json` once (keeping its token and exchange paths, so a PhotoCraft that is already running
+//! linked stays reachable).
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// Default control port (BUILD_PLAN §9.1).
+use crate::app::LinkApp;
+
+/// Default control port (Silverazo BUILD_PLAN §9.1).
 pub const DEFAULT_PORT: u16 = 47878;
-/// Local port Silverazo listens on so only one copy runs; a second launch asks the first to show itself.
-pub const INSTANCE_PORT: u16 = 47877;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -23,18 +29,46 @@ pub struct LinkConfig {
     pub exchange_dir: PathBuf,
 }
 
-fn dirs() -> Option<directories::ProjectDirs> {
-    directories::ProjectDirs::from("org", "silverazo", "Silverazo")
+/// The folder shared by all azo apps for the PhotoCraft link: `<OS config dir>/azo-link`.
+pub fn shared_dir() -> PathBuf {
+    match directories::BaseDirs::new() {
+        Some(b) => b.config_dir().join("azo-link"),
+        None => std::env::temp_dir().join("azo-link"),
+    }
 }
 
-/// The program was called "Argento" up to version 0.1.6 and kept its settings, library, link file and
-/// AI models in the old name's folders. Moves them to the Silverazo folders once, at start, when the new
-/// folders do not exist yet, and points `link.json` at the moved token file and exchange folder.
-/// Returns one line per folder moved (for the launch log). Never fails: on any error the old files stay.
+/// Silverazo's folders (before the shared link folder existed).
+fn silverazo_dirs() -> Option<directories::ProjectDirs> {
+    crate::app::SILVERAZO.dirs()
+}
+
+/// Copies the `link.json` of an app's own config folder (the place before the shared folder existed) to
+/// the shared folder, once: only when the shared one does not exist yet. The token and exchange paths
+/// inside are kept, so a linked PhotoCraft that is running keeps working. Returns a line for the log.
+pub fn migrate_to_shared(app: &LinkApp) -> Option<String> {
+    let old = app.dirs()?.config_dir().join("link.json");
+    migrate_link_file(&old, &LinkConfig::path())
+}
+
+fn migrate_link_file(old: &std::path::Path, new: &std::path::Path) -> Option<String> {
+    if new.exists() || !old.is_file() {
+        return None;
+    }
+    let cfg: LinkConfig = serde_json::from_str(&std::fs::read_to_string(old).ok()?).ok()?;
+    std::fs::create_dir_all(new.parent()?).ok()?;
+    std::fs::write(new, serde_json::to_string_pretty(&cfg).ok()?).ok()?;
+    Some(format!("copied {} -> {}", old.display(), new.display()))
+}
+
+/// Silverazo only: the program was called "Argento" up to version 0.1.6 and kept its settings, library,
+/// link file and AI models in the old name's folders. Moves them to the Silverazo folders once, at start,
+/// when the new folders do not exist yet, and points `link.json` at the moved token file and exchange
+/// folder. Returns one line per folder moved (for the launch log). Never fails: on any error the old
+/// files stay. Run it before [`migrate_to_shared`].
 pub fn migrate_from_old_name() -> Vec<String> {
     let (Some(old), Some(new)) = (
         directories::ProjectDirs::from("org", "argento", "Argento"),
-        dirs(),
+        silverazo_dirs(),
     ) else {
         return Vec::new();
     };
@@ -104,28 +138,26 @@ fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()>
 
 impl Default for LinkConfig {
     fn default() -> Self {
-        let (cfg, data) = match dirs() {
-            Some(d) => (d.config_dir().to_path_buf(), d.data_dir().to_path_buf()),
-            None => {
-                let t = std::env::temp_dir().join("Silverazo");
-                (t.clone(), t)
-            }
-        };
+        let dir = shared_dir();
         Self {
             photocraft_exe: PathBuf::new(),
             port: DEFAULT_PORT,
-            token_file: cfg.join("photocraft-control.token"),
-            exchange_dir: data.join("exchange"),
+            token_file: dir.join("pc.token"),
+            exchange_dir: dir.join("exchange"),
         }
     }
 }
 
 impl LinkConfig {
+    /// `link.json` in the shared folder.
     pub fn path() -> PathBuf {
-        match dirs() {
-            Some(d) => d.config_dir().join("link.json"),
-            None => std::env::temp_dir().join("Silverazo").join("link.json"),
-        }
+        shared_dir().join("link.json")
+    }
+
+    /// The lock file held while talking to PhotoCraft: next to the token file, which every app linked
+    /// to the same PhotoCraft shares.
+    pub fn lock_path(&self) -> PathBuf {
+        self.token_file.with_file_name("link.lock")
     }
 
     /// Loads `link.json`, or the defaults when it does not exist yet.
@@ -200,6 +232,30 @@ mod tests {
 
         // A second start finds the new folders and changes nothing.
         assert!(migrate_dirs(&pairs, &new_cfg.join("link.json")).is_empty());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn app_link_file_is_copied_to_the_shared_folder_once() {
+        let root = std::env::temp_dir().join(format!("azo-shared-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let old = root.join("silverazo/link.json");
+        let new = root.join("azo-link/link.json");
+        std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+        let cfg = LinkConfig {
+            port: 47890,
+            token_file: root.join("silverazo/t.token"),
+            ..LinkConfig::default()
+        };
+        std::fs::write(&old, serde_json::to_string(&cfg).unwrap()).unwrap();
+        assert!(migrate_link_file(&old, &new).is_some());
+        let copied: LinkConfig =
+            serde_json::from_str(&std::fs::read_to_string(&new).unwrap()).unwrap();
+        assert_eq!(
+            copied, cfg,
+            "paths kept, so a running linked PhotoCraft stays reachable"
+        );
+        assert!(migrate_link_file(&old, &new).is_none(), "only once");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

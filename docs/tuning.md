@@ -238,7 +238,7 @@ is where that gets addressed.
   send their message. With the tray on, Apply/Cancel in linked mode hide the window instead of minimising it.
   Turning the option on or off takes effect when Preferences are saved (no restart).
 - **Window icon:** the same mark as the tray icon (half light, half dark disc), drawn in code (`tray::icon_rgba`).
-- **Mock PhotoCraft tests** (`crates/silverazo-photocraft/tests/mock_photocraft.rs`) model the 0.24.5/0.24.6 behaviour,
+- **Mock PhotoCraft tests** (`crates/azo-link/tests/mock_photocraft.rs`) model the 0.24.5/0.24.6 behaviour,
   including the failure where a drop opens a tab. They run in CI (`.github/workflows/ci.yml`, Windows).
 - **Real-PhotoCraft check:** `examples/link_check.rs` (not part of CI); results in `docs/photocraft-api-findings.md`.
 - Settings carry over from one fetched image to the next (as for files); Cancel does not reset them.

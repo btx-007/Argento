@@ -4,10 +4,10 @@
 
 use anyhow::Result;
 use azo_io::SaveOptions;
+use azo_link::SILVERAZO;
+use azo_link::{FetchedImage, LinkConfig, LinkError};
 use crossbeam_channel::Sender;
 use silverazo_core::{pipeline, ImageF32, RenderCtx, Settings};
-use silverazo_photocraft::config::INSTANCE_PORT;
-use silverazo_photocraft::{FetchedImage, LinkConfig, LinkError};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -185,7 +185,7 @@ pub fn open_file(path: PathBuf, add: bool) -> Result<Msg> {
 
 pub fn fetch_from_photocraft() -> Result<Msg> {
     let cfg = LinkConfig::load();
-    let f = silverazo_photocraft::fetch_active(&cfg)?;
+    let f = azo_link::fetch_active(&cfg, &SILVERAZO)?;
     let l = azo_io::load(&f.path)?;
     let name = format!("{} (PhotoCraft)", f.doc_name);
     Ok(loaded(l, name, Origin::PhotoCraft(f)))
@@ -328,7 +328,7 @@ pub fn apply_to_photocraft(
 ) -> Result<Msg> {
     let out = render_full(&full, &proxy, &s);
     let cfg = LinkConfig::load();
-    let path = silverazo_photocraft::result_path(&cfg);
+    let path = azo_link::result_path(&cfg, &SILVERAZO);
     azo_io::save(
         &path,
         &out,
@@ -338,10 +338,10 @@ pub fn apply_to_photocraft(
             ..Default::default()
         },
     )?;
-    match silverazo_photocraft::send_back(&cfg, &path, &from) {
+    match azo_link::send_back(&cfg, &path, &from) {
         Ok(()) => Ok(Msg::Applied(format!(
             "Added layer \"{}\" in PhotoCraft",
-            silverazo_photocraft::client::LAYER_NAME
+            SILVERAZO.layer_name
         ))),
         // Link problems the user must fix first (wrong document, PhotoCraft closed…): report them.
         Err(e)
@@ -390,17 +390,14 @@ pub fn apply_to_clipboard(full: Arc<ImageF32>, proxy: Arc<ImageF32>, s: Settings
 
 pub fn start_linked_photocraft() -> Result<Msg> {
     let mut cfg = LinkConfig::load();
-    Ok(Msg::Info(
-        match silverazo_photocraft::launch::start_linked(&mut cfg)? {
-            silverazo_photocraft::launch::Started::AlreadyRunning => {
-                "Linked PhotoCraft is already running. Press Ctrl+Alt+A there to edit an image."
-                    .into()
-            }
-            silverazo_photocraft::launch::Started::Started { port } => format!(
-                "Started PhotoCraft (link port {port}). Open a photo there and press Ctrl+Alt+A."
-            ),
-        },
-    ))
+    Ok(Msg::Info(match azo_link::launch::start_linked(&mut cfg)? {
+        azo_link::launch::Started::AlreadyRunning => {
+            "Linked PhotoCraft is already running. Press Ctrl+Alt+A there to edit an image.".into()
+        }
+        azo_link::launch::Started::Started { port } => format!(
+            "Started PhotoCraft (link port {port}). Open a photo there and press Ctrl+Alt+A."
+        ),
+    }))
 }
 
 /// Listens on the instance port. Returns `false` if another Silverazo already listens there: then `files`
@@ -414,7 +411,7 @@ pub fn single_instance(
 ) -> bool {
     use std::io::{BufRead, BufReader, Write};
     use std::net::{TcpListener, TcpStream};
-    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], INSTANCE_PORT));
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], SILVERAZO.instance_port));
     let listener = match TcpListener::bind(addr) {
         Ok(l) => l,
         Err(_) => {

@@ -6,7 +6,7 @@ members = [
     "crates/azo-io",
     "crates/silverazo-cli",
     "crates/silverazo-app",
-    "crates/silverazo-photocraft",
+    "crates/azo-link",
     "crates/silverazo-launch",
     "crates/silverazo-ai",
     "plugins/silverazo-filter",
@@ -21,7 +21,7 @@ license = "Apache-2.0"
 azo-core = { path = "crates/azo-core", default-features = false }
 silverazo-core = { path = "crates/silverazo-core" }
 azo-io = { path = "crates/azo-io" }
-silverazo-photocraft = { path = "crates/silverazo-photocraft" }
+azo-link = { path = "crates/azo-link" }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 serde_json = "1"
 anyhow = "1"

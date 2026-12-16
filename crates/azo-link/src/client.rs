@@ -1,23 +1,24 @@
-//! Authenticated control-channel client and the two operations Silverazo needs:
-//! [`fetch_active`] (PhotoCraft → Silverazo) and [`send_back`] (Silverazo → PhotoCraft as a new layer).
+//! Authenticated control-channel client and the two operations an azo app needs:
+//! [`fetch_active`] (PhotoCraft → app) and [`send_back`] (app → PhotoCraft as a new layer).
+//!
+//! Each [`PcClient`] holds the shared [`LinkLock`] while it is alive, so two azo apps never interleave
+//! commands. Connect per request and drop the client when done.
 //!
 //! Every command used here is confirmed in `docs/photocraft-api-findings.md` (PhotoCraft 0.24.5).
 
+use crate::app::LinkApp;
 use crate::config::LinkConfig;
+use crate::lock::LinkLock;
 use crate::transport::Transport;
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// Layer name of the result in PhotoCraft. PhotoCraft names a placed layer after the file, so the
-/// exchange file carries this name.
-pub const LAYER_NAME: &str = "Silverazo B&W";
-
 /// Errors shown to the user in plain words.
 #[derive(Debug)]
 pub enum LinkError {
-    /// Nothing listens on the port: PhotoCraft not started through Silverazo.
+    /// Nothing listens on the port: PhotoCraft not started through an azo app.
     NotRunning,
     /// The token does not match.
     AuthFailed,
@@ -32,10 +33,10 @@ pub enum LinkError {
 impl std::fmt::Display for LinkError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::NotRunning => "PhotoCraft is not running linked to Silverazo. Use PhotoCraft › Start linked PhotoCraft.",
-            Self::AuthFailed => "PhotoCraft refused the link (token mismatch). Close PhotoCraft and start it again via Silverazo.",
+            Self::NotRunning => "PhotoCraft is not running linked. Use PhotoCraft › Start linked PhotoCraft.",
+            Self::AuthFailed => "PhotoCraft refused the link (token mismatch). Close PhotoCraft and start it again via \"Start linked PhotoCraft\".",
             Self::NoDocument => "No image is open in PhotoCraft.",
-            Self::DocumentChanged => "The active PhotoCraft image is not the one Silverazo fetched. Switch back to it and press Apply again.",
+            Self::DocumentChanged => "The active PhotoCraft image is not the one that was fetched. Switch back to it and press Apply again.",
             Self::PlacedAsDocument => "PhotoCraft opened the result as a new tab instead of a layer.",
         })
     }
@@ -44,11 +45,13 @@ impl std::error::Error for LinkError {}
 
 pub struct PcClient {
     t: Transport,
+    _lock: LinkLock,
 }
 
 impl PcClient {
     /// Connects and authenticates (plain `auth {token}`).
     pub fn connect(cfg: &LinkConfig) -> Result<Self> {
+        let lock = LinkLock::acquire(&cfg.lock_path(), Duration::from_secs(75))?;
         let mut t = match Transport::connect(cfg.port, Duration::from_secs(70)) {
             Ok(t) => t,
             Err(_) => return Err(LinkError::NotRunning.into()),
@@ -58,7 +61,7 @@ impl PcClient {
         if r.get("ok") != Some(&Value::Bool(true)) {
             return Err(LinkError::AuthFailed.into());
         }
-        Ok(Self { t })
+        Ok(Self { t, _lock: lock })
     }
 
     /// Calls a control method; returns `result` or an error with PhotoCraft's text.
@@ -158,7 +161,7 @@ pub struct FetchedImage {
 }
 
 /// Exports the active PhotoCraft document (all layers flattened) to the exchange folder.
-pub fn fetch_active(cfg: &LinkConfig) -> Result<FetchedImage> {
+pub fn fetch_active(cfg: &LinkConfig, app: &LinkApp) -> Result<FetchedImage> {
     std::fs::create_dir_all(&cfg.exchange_dir)?;
     let mut c = PcClient::connect(cfg)?;
     let doc = match c.exec("document.inspect", json!({})) {
@@ -166,7 +169,7 @@ pub fn fetch_active(cfg: &LinkConfig) -> Result<FetchedImage> {
         Err(e) if e.to_string().contains("no document") => return Err(LinkError::NoDocument.into()),
         Err(e) => return Err(e),
     };
-    let path = cfg.exchange_dir.join("silverazo_in.tif");
+    let path = cfg.exchange_dir.join(app.in_file);
     let _ = std::fs::remove_file(&path);
     c.call("app.save", json!({ "path": path.to_string_lossy() }))
         .context("PhotoCraft could not export the image")?;
@@ -182,8 +185,8 @@ pub fn fetch_active(cfg: &LinkConfig) -> Result<FetchedImage> {
 }
 
 /// Path the result must be written to before [`send_back`] (inside the exchange folder, named after the layer).
-pub fn result_path(cfg: &LinkConfig) -> PathBuf {
-    cfg.exchange_dir.join(format!("{LAYER_NAME}.tif"))
+pub fn result_path(cfg: &LinkConfig, app: &LinkApp) -> PathBuf {
+    cfg.exchange_dir.join(format!("{}.tif", app.layer_name))
 }
 
 /// Places `file` into the PhotoCraft document it came from as a new layer above the active layer
