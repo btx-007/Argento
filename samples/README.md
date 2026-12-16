@@ -14,7 +14,7 @@ white stone and fine texture show the colour filters, film types, structure and 
 | `films/films.jpg` | Original + every film type. | `silverazo-cli films --tile 500` |
 | `filters/colour_filters.jpg` | Original + the six colour filters at contrast 40 (watch the blue cap). | `silverazo-cli sheet --contrast 40 --tile 700` |
 | `plugin/plugin_042_selenium.jpg` | Look 042 as the PhotoCraft plug-in renders it. | `silverazo-cli lite --look 042` |
-| `ai/object_whole_stone.jpg`, `ai/object_cap_only.jpg` | Object Selection AI from one click on the stone and one on the cap (red = not selected). | `cargo run --release -p silverazo-ai --example ai_probe -- <models> photo/milestone.jpg <prefix> 0.64,0.55 0.64,0.15` |
+| `ai/object_whole_stone.jpg`, `ai/object_cap_only.jpg` | Object Selection AI from one click on the stone and one on the cap (red = not selected). | `cargo run --release -p azo-ai --example ai_probe -- <models> photo/milestone.jpg <prefix> 0.64,0.55 0.64,0.15` |
 | `ai/depth_map.jpg` | Depth Mask AI (light = near). | same command |
 
 Every command takes `--in photo/milestone.jpg --out <file>` (run from this folder, or adjust the paths).

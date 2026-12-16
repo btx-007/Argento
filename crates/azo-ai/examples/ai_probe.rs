@@ -1,12 +1,12 @@
 //! Development probe: runs the AI masks on a photo and writes overlays, with timings.
 //!
-//! `cargo run --release -p silverazo-ai --example ai_probe -- <models dir> <photo> <out prefix> [x,y ...]`
+//! `cargo run --release -p azo-ai --example ai_probe -- <models dir> <photo> <out prefix> [x,y ...]`
 //! Points are fractions of the image (0..1); each point gives one Object and one Area mask.
 
 use std::time::Instant;
 
 use anyhow::{Context, Result};
-use silverazo_ai::{DepthEstimator, Map, Pick, Prompt, Rgb8, Segmenter};
+use azo_ai::{DepthEstimator, Map, Pick, Prompt, Rgb8, Segmenter};
 
 fn overlay(rgb: &image::RgbImage, m: &Map, out: &str) -> Result<()> {
     let mut o = rgb.clone();

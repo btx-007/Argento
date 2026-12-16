@@ -82,7 +82,7 @@ impl ModelFile {
         cancel: &AtomicBool,
     ) -> Result<()> {
         let resp = ureq::get(self.url)
-            .header("User-Agent", "Silverazo")
+            .header("User-Agent", "azo-ai")
             .call()
             .with_context(|| format!("downloading {}", self.file))?;
         let mut body = resp.into_body();
@@ -116,6 +116,46 @@ impl ModelFile {
     }
 }
 
+/// All model files.
+pub const ALL: [ModelFile; 2] = [SEGMENT, DEPTH];
+
+/// The model folder shared by all azo apps: `<OS data dir>/azo/models`, so the models download once.
+pub fn shared_dir() -> PathBuf {
+    match directories::BaseDirs::new() {
+        Some(b) => b.data_dir().join("azo").join("models"),
+        None => std::env::temp_dir().join("azo").join("models"),
+    }
+}
+
+/// The shared model folder, after moving any model an app downloaded into its own folder before the
+/// folder was shared (`legacy`, e.g. Silverazo's `<data dir>/models`). Each complete file that the
+/// shared folder lacks is moved (renamed, or copied when the drives differ). Never fails.
+pub fn models_dir(legacy: &[PathBuf]) -> PathBuf {
+    let dir = shared_dir();
+    migrate(legacy, &dir);
+    dir
+}
+
+fn migrate(legacy: &[PathBuf], dir: &Path) {
+    for old in legacy {
+        for m in ALL {
+            if !m.is_present(old) || m.is_present(dir) {
+                continue;
+            }
+            if std::fs::create_dir_all(dir).is_err() {
+                return;
+            }
+            let (from, to) = (m.path(old), m.path(dir));
+            if std::fs::rename(&from, &to).is_err() {
+                let part = dir.join(format!("{}.part", m.file));
+                if std::fs::copy(&from, &part).is_ok() && std::fs::rename(&part, &to).is_ok() {
+                    let _ = std::fs::remove_file(&from);
+                }
+            }
+        }
+    }
+}
+
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
@@ -146,7 +186,7 @@ mod tests {
 
     #[test]
     fn hashing_matches_a_known_value() {
-        let dir = std::env::temp_dir().join(format!("silverazo-ai-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("azo-ai-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("abc.txt");
         std::fs::write(&p, b"abc").unwrap();
@@ -157,11 +197,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[test]
+    fn legacy_models_move_to_the_shared_folder() {
+        let root = std::env::temp_dir().join(format!("azo-ai-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (old, new) = (root.join("old"), root.join("new"));
+        std::fs::create_dir_all(&old).unwrap();
+        // A complete-size stand-in for the segment model; the depth model is only partly there.
+        let f = File::create(SEGMENT.path(&old)).unwrap();
+        f.set_len(SEGMENT.size).unwrap();
+        std::fs::write(DEPTH.path(&old), b"partial").unwrap();
+        migrate(std::slice::from_ref(&old), &new);
+        assert!(SEGMENT.is_present(&new) && !SEGMENT.path(&old).exists());
+        assert!(!DEPTH.path(&new).exists(), "incomplete files stay");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     /// The local copies (if a developer has them) match the pinned checksums.
     #[test]
-    #[ignore = "needs the model files in SILVERAZO_MODELS"]
+    #[ignore = "needs the model files in AZO_MODELS"]
     fn local_models_match() {
-        let dir = PathBuf::from(std::env::var("SILVERAZO_MODELS").unwrap());
+        let dir = PathBuf::from(std::env::var("AZO_MODELS").unwrap());
         for m in [SEGMENT, DEPTH] {
             assert_eq!(sha256_file(&m.path(&dir)).unwrap(), m.sha256, "{}", m.file);
         }

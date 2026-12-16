@@ -11,11 +11,11 @@
 //! (the slow part, ~2–3 s); further clicks take a fraction of a second.
 //!
 //! The models are downloaded once, after the user agrees (user decision for Phase 11: download on first
-//! use), into `<data dir>/models`, and checked against their SHA-256 (`silverazo_ai::models`).
+//! use), into the shared `<data dir>/azo/models`, and checked against their SHA-256 (`azo_ai::models`).
 
+use azo_ai::models::{ModelFile, DEPTH, SEGMENT};
+use azo_ai::{DepthEstimator, Embedding, Map, Pick, Prompt, Rgb8, Segmenter};
 use crossbeam_channel::{unbounded, Receiver, Sender};
-use silverazo_ai::models::{ModelFile, DEPTH, SEGMENT};
-use silverazo_ai::{DepthEstimator, Embedding, Map, Pick, Prompt, Rgb8, Segmenter};
 use silverazo_core::color::linear_to_srgb;
 use silverazo_core::settings::{AiPrompt, LocalShape, MaskImage, Settings, AI_MASK_LONG_EDGE};
 use silverazo_core::ImageF32;
@@ -111,12 +111,14 @@ pub struct AiState {
     depth_cache: Option<(u64, MaskImage)>,
 }
 
-/// Where the models live.
+/// Where the models live: the folder shared by all azo apps. Models Silverazo downloaded into its own
+/// folder before (up to 0.2.x) move there once.
 pub fn models_dir() -> PathBuf {
-    match directories::ProjectDirs::from("org", "silverazo", "Silverazo") {
-        Some(d) => d.data_dir().join("models"),
-        None => std::env::temp_dir().join("Silverazo").join("models"),
-    }
+    let legacy: Vec<PathBuf> = directories::ProjectDirs::from("org", "silverazo", "Silverazo")
+        .map(|d| d.data_dir().join("models"))
+        .into_iter()
+        .collect();
+    azo_ai::models::models_dir(&legacy)
 }
 
 impl AiState {
@@ -133,7 +135,7 @@ impl AiState {
             let dir = dir.clone();
             let wake = wake.clone();
             std::thread::Builder::new()
-                .name("silverazo-ai".into())
+                .name("azo-ai".into())
                 .spawn(move || worker(dir, job_rx, done_tx, wake))
                 .expect("AI worker thread");
         }

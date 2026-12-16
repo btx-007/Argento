@@ -22,7 +22,7 @@ copyright = "Apache-2.0"
 silverazo-core = { workspace = true }
 azo-io = { workspace = true }
 azo-link = { workspace = true }
-silverazo-ai = { path = "../silverazo-ai" }
+azo-ai = { workspace = true }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

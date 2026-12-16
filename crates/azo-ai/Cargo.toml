@@ -1,9 +1,9 @@
 [package]
-name = "silverazo-ai"
+name = "azo-ai"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "AI masks for Silverazo: object/area selection (MobileSAM) and depth (Depth Anything V2 Small), run with candle on the CPU."
+description = "AI masks shared by the azo apps: object/area selection (MobileSAM) and depth (Depth Anything V2 Small), run with candle on the CPU. Models are cached once for all apps."
 
 [dependencies]
 anyhow = { workspace = true }
@@ -12,5 +12,6 @@ candle-nn = "0.11"
 candle-transformers = "0.11"
 sha2 = "0.10"
 ureq = "3"
+directories = "6"
 [dev-dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

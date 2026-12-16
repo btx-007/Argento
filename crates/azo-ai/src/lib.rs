@@ -8,7 +8,7 @@
 //!
 //! Both run with `candle` on the CPU (pure Rust, no native libraries). The models are not shipped:
 //! the app downloads them on first use. This crate only turns pixels into masks; how a mask changes
-//! the image stays in `silverazo-core`.
+//! the image stays in the app's core crate.
 
 pub mod models;
 
@@ -131,7 +131,7 @@ fn planar(img: Rgb8, dw: usize, dh: usize) -> Vec<f32> {
 
 fn load_vars(path: &Path, device: &Device) -> Result<VarBuilder<'static>> {
     // SAFETY: the file is memory-mapped read-only; it must not change while the model is loaded
-    // (it lives in Silverazo's own model folder and is only replaced while no model is open).
+    // (it lives in the shared model folder and is only replaced while no model is open).
     unsafe { VarBuilder::from_mmaped_safetensors(&[path], DType::F32, device) }
         .with_context(|| format!("loading model {}", path.display()))
 }
