@@ -2,10 +2,11 @@
 //! (`%APPDATA%\silverazo\Silverazo\config\prefs.json` on Windows), and the Preferences window.
 
 use crate::i18n::{tr, LANGUAGES};
+use azo_link::LinkConfig;
+pub use azo_ui::view::{CompareMode, ZoomPref};
 use egui::Color32;
 use serde::{Deserialize, Serialize};
 use silverazo_core::settings::ReferenceImage;
-use silverazo_photocraft::LinkConfig;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -45,53 +46,11 @@ impl Background {
     }
 }
 
-/// How the view shows the before/after comparison.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub enum CompareMode {
-    #[default]
-    Single,
-    Split,
-    Side,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum PreviewModePref {
     #[default]
     UseLast,
     Mode(CompareMode),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Default)]
-pub enum ZoomPref {
-    #[default]
-    UseLast,
-    Fit,
-    Fill,
-    /// Percent of the full-resolution image (100 = 1:1).
-    Percent(u32),
-}
-
-impl ZoomPref {
-    pub const CHOICES: [ZoomPref; 10] = [
-        ZoomPref::UseLast,
-        ZoomPref::Fit,
-        ZoomPref::Fill,
-        ZoomPref::Percent(25),
-        ZoomPref::Percent(50),
-        ZoomPref::Percent(100),
-        ZoomPref::Percent(200),
-        ZoomPref::Percent(400),
-        ZoomPref::Percent(800),
-        ZoomPref::Percent(1600),
-    ];
-    pub fn label(self) -> String {
-        match self {
-            ZoomPref::UseLast => tr("prefs.use_last").into(),
-            ZoomPref::Fit => tr("zoom.fit").into(),
-            ZoomPref::Fill => tr("zoom.fill").into(),
-            ZoomPref::Percent(p) => format!("{p} %"),
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]

@@ -1,0 +1,14 @@
+[package]
+name = "azo-io"
+description = "Image file input/output shared by the azo apps: JPEG, PNG, TIFF 8/16-bit (LZW), \"edit later\" TIFFs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+azo-core = { workspace = true, features = ["std"] }
+anyhow = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
+tiff = "0.11"
+
+[dev-dependencies]

@@ -20,9 +20,10 @@ copyright = "Apache-2.0"
 
 [dependencies]
 silverazo-core = { workspace = true }
-silverazo-io = { workspace = true }
-silverazo-photocraft = { workspace = true }
-silverazo-ai = { path = "../silverazo-ai" }
+azo-io = { workspace = true }
+azo-link = { workspace = true }
+azo-ai = { workspace = true }
+azo-ui = { workspace = true }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

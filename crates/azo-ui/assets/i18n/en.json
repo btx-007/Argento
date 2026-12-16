@@ -1,0 +1,20 @@
+{
+  "dialog.enter_hint": "Enter",
+  "dialog.esc_hint": "Esc",
+  "curve.hint": "Click to add a point, drag to move it, double-click to remove it",
+  "prefs.use_last": "Use last",
+  "section.close": "Remove this filter and its settings. Ctrl+Z or + Add filter brings it back.",
+  "section.hide_global": "Hide the whole-image settings of this section; control points, lines and polygons keep working",
+  "section.reset": "Reset this section",
+  "section.switch": "Turn this section on or off",
+  "slider.hint": "Double-click to reset · ↑/↓ to step (Shift ×10) · PgUp/PgDn for max/min",
+  "slider.type_hint": "Click to type a value",
+  "view.after": "After",
+  "view.before": "Before",
+  "view.drop_here": "Open an image or drop it here",
+  "view.place_center": "Click in the image to place the vignette center (Esc cancels)",
+  "view.side_toggle": "Switch between left/right and top/bottom",
+  "view.split_toggle": "Switch between a vertical and a horizontal divider",
+  "zoom.fill": "Fill",
+  "zoom.fit": "Fit"
+}

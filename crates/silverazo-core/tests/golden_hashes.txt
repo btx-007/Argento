@@ -1,0 +1,210 @@
+sweep | 000 Neutral | 6cfd81c2f038ffec
+sweep | 001 High Contrast Smooth | 0e2774c1be1e6908
+sweep | 002 High Contrast Harsh | 802d5a4228b21fd8
+sweep | 003 High Structure Smooth | 7fb11755f2332864
+sweep | 004 High Structure Harsh | 42122b1c34c1ca51
+sweep | 005 Low Contrast | 9e9713d5c62ec2a3
+sweep | 006 Low Key 1 | 0f9e7ecea2a44d85
+sweep | 007 Low Key 2 | 48701ec9ce4faeb6
+sweep | 008 High Key 1 | 50c3e3b7f308455c
+sweep | 009 High Key 2 | 67e970f0ef77c95d
+sweep | 010 Full Dynamic Smooth | b71597172b4f4b87
+sweep | 011 Full Dynamic Harsh | 839fe3426ddc80c5
+sweep | 012 Full Spectrum | 470bdebb405763ce
+sweep | 013 Push Process (N+1) | 64bfeb719c9a29a6
+sweep | 014 Push Process (N+2) | 02edbd2ea4920490
+sweep | 015 Pull Process (N-1) | 2cc122860189a6d6
+sweep | 016 Pull Process (N-2) | a13a20d5f28535cb
+sweep | 017 Fine Art Process | 5eab2a0e9a244021
+sweep | 018 Antique Plate 1 | f2f87e641b6835fa
+sweep | 019 Antique Plate 2 | 7dadb5b2f166e230
+sweep | 020 Wet Rocks | e8871bf15ce0dce2
+sweep | 021 Dark Sky | e0f72a9af29eea55
+sweep | 022 Blue Sky Drama | 5da08e6258efaa4e
+sweep | 023 Green Foliage | e44d84367daeac92
+sweep | 024 Underexpose EV-1 | 10807113395e11a5
+sweep | 025 Overexpose EV+1 | 2a4c592575ac653a
+sweep | 026 Soft Portrait | 3c19f636cde6eae2
+sweep | 027 Glowing Skin | 8dd959ee30f162c0
+sweep | 028 Male Portrait | e1e395221d7f1671
+sweep | 029 Female Portrait | 485d196a036c6d71
+sweep | 030 Child Portrait | 714f1e1ae5333856
+sweep | 031 Portrait Low Key | 79c610ff6afa9f5b
+sweep | 032 Portrait High Key | 7fee44e5ee0c313d
+sweep | 033 Film Noir 1 | 5221349a1ea026a1
+sweep | 034 Film Noir 2 | a4b81b8077a744fb
+sweep | 035 Film Noir 3 | eb2b2eb29420dda6
+sweep | 036 Holga | 0773d226becdf834
+sweep | 037 Pinhole | c2c40ec865dccae3
+sweep | 038 Wet Plate | 25187a6c22575b1c
+sweep | 039 Daguerreotype | f8252a0b894ad29d
+sweep | 040 Cyanotype | 5c82b06252b3b6eb
+sweep | 041 Sepia Classic | 63ea1e5b9b46ea3f
+sweep | 042 Selenium | 1fdaf738cc29f1d1
+sweep | 043 Coffee | e796d3e900937310
+sweep | 044 Copper Plate | df92fa26adf26aaa
+sweep | 045 Split Tone Cool/Warm | 2d3d4ef65a49b412
+sweep | 046 Platinum Print | 538a68c860cf5495
+sweep | 047 Infrared Glow | 6e36c61517ba3ce4
+sweep | 048 Cinematic Matte | 524cbbf652c92030
+sweep | 049 Clean Minimal | 1a59b4a275a6f972
+sweep | 050 Deep Shadows | 56a1d8d53ab722c7
+sweep | 051 Analog Fade | 907243c0fcb466ba
+sweep | 052 Punchy Mono | d2b7403769ecedd4
+sweep | 053 Soft Glow | c68b0ac87e26e3d6
+sweep | 054 Classic Portrait 1 | 044afb1e6c558557
+sweep | 055 Classic Portrait 2 | 7db405fd3ed3143c
+sweep | 056 Classic Portrait 3 | 372681a92bee3dbe
+sweep | 057 Classic Portrait 4 | 8965a8206d154956
+sweep | 058 Classic Portrait 5 | c1a791d387b39701
+sweep | 059 Street 1 | e6be6010c6538a7e
+sweep | 060 Street 2 | cc71e4462ea059bb
+sweep | 061 Street 3 | 70aad46ab73ccbbb
+sweep | 062 Street 4 | 67df567c21d1eb4d
+sweep | 063 Street 5 | 1e2d4dd1124f0d47
+sweep | local_point | da02ac2854538465
+sweep | local_point_neutral | 21e292b509670e3b
+sweep | local_line | d934e1871f33b3c7
+sweep | local_polygon_colorize | 4b02c69ef7091137
+sweep | local_lum_color | d9cffc63b1e8a681
+sweep | proxy 005 Low Contrast | 8e8f73f353e6d42e
+portrait | 000 Neutral | 4a1bd98065bc7dbd
+portrait | 001 High Contrast Smooth | d8121ce6da106231
+portrait | 002 High Contrast Harsh | c929e3c4159a1f29
+portrait | 003 High Structure Smooth | d8ecfe510172de20
+portrait | 004 High Structure Harsh | 87a9a1ad824ae5a5
+portrait | 005 Low Contrast | b3f8b6c4f6532fc1
+portrait | 006 Low Key 1 | eb7e62c25f2bf1c8
+portrait | 007 Low Key 2 | 8b37d11121b68523
+portrait | 008 High Key 1 | 93c93e2fa52070d2
+portrait | 009 High Key 2 | bc4d9c9dd0f05ed9
+portrait | 010 Full Dynamic Smooth | bc010ffb8542d612
+portrait | 011 Full Dynamic Harsh | 67682b9660157e45
+portrait | 012 Full Spectrum | 2c8a3304d86ce07c
+portrait | 013 Push Process (N+1) | 1bc9524ca777caef
+portrait | 014 Push Process (N+2) | a4182ed1419ff5a5
+portrait | 015 Pull Process (N-1) | 9666efb56a7c952f
+portrait | 016 Pull Process (N-2) | 6d6b809aa18ba934
+portrait | 017 Fine Art Process | e6670455e4ae9d11
+portrait | 018 Antique Plate 1 | 7b51c8b77d393595
+portrait | 019 Antique Plate 2 | c570a5edfffc9465
+portrait | 020 Wet Rocks | 542647aaa763081b
+portrait | 021 Dark Sky | 204716e9d0647f0b
+portrait | 022 Blue Sky Drama | bea417bedd847081
+portrait | 023 Green Foliage | 6c12fe815a614235
+portrait | 024 Underexpose EV-1 | c0fc0f8004f1362d
+portrait | 025 Overexpose EV+1 | bf887c8f3489acdc
+portrait | 026 Soft Portrait | 1675faa1c1b69838
+portrait | 027 Glowing Skin | f974af34afba6723
+portrait | 028 Male Portrait | 299154e680cfeb69
+portrait | 029 Female Portrait | f4dee9ed96ad7f26
+portrait | 030 Child Portrait | b8afb78b031bd414
+portrait | 031 Portrait Low Key | 24717f4e9e6bc6f4
+portrait | 032 Portrait High Key | 138a1829b42e0100
+portrait | 033 Film Noir 1 | 32b52f3495571541
+portrait | 034 Film Noir 2 | 8b29a7c54a8f2f0a
+portrait | 035 Film Noir 3 | 38c6557d16f5a2e4
+portrait | 036 Holga | 5f041e5fd65aa0dc
+portrait | 037 Pinhole | f4f854d4443001c5
+portrait | 038 Wet Plate | 7a66765d0b171e83
+portrait | 039 Daguerreotype | 6e18ef91ce57f2a0
+portrait | 040 Cyanotype | c22268494c622b93
+portrait | 041 Sepia Classic | 632b531c5eecafc7
+portrait | 042 Selenium | 76b5da657815aabd
+portrait | 043 Coffee | 3c35d3b16d46a257
+portrait | 044 Copper Plate | 8be8057abf29148a
+portrait | 045 Split Tone Cool/Warm | d5e082a16061b692
+portrait | 046 Platinum Print | 2a7562193e32b69f
+portrait | 047 Infrared Glow | d909b19a00ce4e18
+portrait | 048 Cinematic Matte | 68fd3653856da800
+portrait | 049 Clean Minimal | c3cf9a98165ae7c9
+portrait | 050 Deep Shadows | dd206a9aefa321a0
+portrait | 051 Analog Fade | d5f6ae1de02051af
+portrait | 052 Punchy Mono | d3ad19f39ae124c4
+portrait | 053 Soft Glow | 22a12fd8eafbd7d3
+portrait | 054 Classic Portrait 1 | a397e7270319ed2d
+portrait | 055 Classic Portrait 2 | 0d6ecc18eb953368
+portrait | 056 Classic Portrait 3 | 0389b6ff483dc2de
+portrait | 057 Classic Portrait 4 | dfd6f0ae1aa93536
+portrait | 058 Classic Portrait 5 | f054fb90ceaf69ac
+portrait | 059 Street 1 | b2a29b4f3e7c99ac
+portrait | 060 Street 2 | 7be888769975b6ae
+portrait | 061 Street 3 | 3581e5e141db0ad6
+portrait | 062 Street 4 | 7e012c0ecd6a3aae
+portrait | 063 Street 5 | 9867b758ca11bf8b
+portrait | local_point | 9d36a2a479a90cf9
+portrait | local_point_neutral | b1c0bac071ea13c2
+portrait | local_line | b35245ac2a8bc63a
+portrait | local_polygon_colorize | b61cb7a4a5f86d19
+portrait | local_lum_color | 3bf5779f1dad194c
+portrait | proxy 005 Low Contrast | 0d5f0a8b1bd977af
+chart | 000 Neutral | 68dd59c5010fd505
+chart | 001 High Contrast Smooth | e2552d3e3bf922e1
+chart | 002 High Contrast Harsh | 194260895300db5e
+chart | 003 High Structure Smooth | 170f8da3e577336f
+chart | 004 High Structure Harsh | 9d1f710c16c05fa8
+chart | 005 Low Contrast | 2f6d0684db53a66d
+chart | 006 Low Key 1 | 1ead8b41fbca7a0b
+chart | 007 Low Key 2 | 42fbb4bd9c91205c
+chart | 008 High Key 1 | 2bbc729c47732f6a
+chart | 009 High Key 2 | 56fea9fbee3288cf
+chart | 010 Full Dynamic Smooth | b97c03094334f67f
+chart | 011 Full Dynamic Harsh | 13f2049260402d49
+chart | 012 Full Spectrum | 231150ddf2dc346e
+chart | 013 Push Process (N+1) | 3688273aa47b538a
+chart | 014 Push Process (N+2) | 4b8dd1837a7a5fd4
+chart | 015 Pull Process (N-1) | 38f19021dc3e0cc7
+chart | 016 Pull Process (N-2) | eedb44a58bad5a3d
+chart | 017 Fine Art Process | a0070078600e5539
+chart | 018 Antique Plate 1 | f7751cb20a522275
+chart | 019 Antique Plate 2 | e828d691dc291dc7
+chart | 020 Wet Rocks | 7cad9034c284b68b
+chart | 021 Dark Sky | 50226be871437205
+chart | 022 Blue Sky Drama | 125ed58619354b5c
+chart | 023 Green Foliage | 1bd5e7091d56a02d
+chart | 024 Underexpose EV-1 | 5b3655f06f6cca9d
+chart | 025 Overexpose EV+1 | 3f3e4c01237a8c45
+chart | 026 Soft Portrait | dbb4a036fdf117b9
+chart | 027 Glowing Skin | ed4ee043193f328f
+chart | 028 Male Portrait | a6399116dd7b4215
+chart | 029 Female Portrait | 77e7c77f011c736d
+chart | 030 Child Portrait | ffb928af1c020840
+chart | 031 Portrait Low Key | 98fab77555e09748
+chart | 032 Portrait High Key | 042a511f91677a59
+chart | 033 Film Noir 1 | 3bba50af56dfb271
+chart | 034 Film Noir 2 | 522d441d44996cc0
+chart | 035 Film Noir 3 | 76b4c8fefc38a1e4
+chart | 036 Holga | ff60b403410d786d
+chart | 037 Pinhole | 10b14a6d081996ab
+chart | 038 Wet Plate | e1942b8757b6b0c2
+chart | 039 Daguerreotype | 3c62370fabefec58
+chart | 040 Cyanotype | 8bb5e8b207026ebd
+chart | 041 Sepia Classic | 04ef65be7057ac0d
+chart | 042 Selenium | 9aede8309f4bd31d
+chart | 043 Coffee | e924719d03f3cad5
+chart | 044 Copper Plate | 3342802502bc2afd
+chart | 045 Split Tone Cool/Warm | 14c6ad06e37a1cf5
+chart | 046 Platinum Print | 486c141546f3ecd6
+chart | 047 Infrared Glow | ee7aa7680b92e77f
+chart | 048 Cinematic Matte | 5e5bedecc439f4fa
+chart | 049 Clean Minimal | 7bf843dfc6ae6271
+chart | 050 Deep Shadows | 50bbd3f9b1146c60
+chart | 051 Analog Fade | 758560411cfdbe8d
+chart | 052 Punchy Mono | b3bd2e84193de053
+chart | 053 Soft Glow | 36ca46a8dd4def2f
+chart | 054 Classic Portrait 1 | c9bdb841f8c3ec4f
+chart | 055 Classic Portrait 2 | 731590775d6ba4c5
+chart | 056 Classic Portrait 3 | 0e4a6bc8eb295026
+chart | 057 Classic Portrait 4 | 10dfa274ec46cb5c
+chart | 058 Classic Portrait 5 | 536929bcb665f1c3
+chart | 059 Street 1 | 76f041108903b2dd
+chart | 060 Street 2 | 42c288196de47e49
+chart | 061 Street 3 | 63dc56957956c3bc
+chart | 062 Street 4 | 731fe95691b09e82
+chart | 063 Street 5 | 54246b58cf3c90a9
+chart | local_point | ecbc80ba409dd9ed
+chart | local_point_neutral | e283bae220f93b72
+chart | local_line | b4024e2255fe926a
+chart | local_polygon_colorize | 955e8a71f301f5f2
+chart | local_lum_color | 895070f65072de23
+chart | proxy 005 Low Contrast | 2f6d0684db53a66d

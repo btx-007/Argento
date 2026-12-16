@@ -84,7 +84,7 @@ Details and test tables: `docs/photocraft-api-findings.md`.
 - GPU pipeline: shelved (2026-12-14: the editor feels fine). NPU support for the AI masks: dropped.
 - Signing the Windows installer through SignPath Foundation (free for open source), decided 2026-12-14: the
   repository side is ready (`docs/code-signing.md`); waiting for the user's application and the SignPath setup.
-- Affinity Photo link (discussed 2026-12-15, not now): a Photoshop-format `.8bf` filter plug-in that hands the layer
-  to Silverazo and takes the result back. Start with a one-session test plug-in; needs Affinity installed here and
-  a check of the plug-in SDK's licence.
-- Colorazo and Dynamazo: decide shared repository vs copies when Colorazo starts.
+- Affinity Photo link (a `.8bf` filter plug-in): discarded by the user on 2026-12-16.
+- Colorazo: decided 2026-12-15 to give it its own repository and move the common parts of Silverazo into shared
+  `azo-*` crates in this repository (Colorazo plan, phase 0). Colorazo is built in its own sessions; that phase 0
+  changes this repository, so check for its commits before editing the same files.

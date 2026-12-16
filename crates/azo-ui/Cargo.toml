@@ -1,0 +1,12 @@
+[package]
+name = "azo-ui"
+description = "GUI parts shared by the azo apps (egui): sliders and section headers, the image view with compare modes, undo history and snapshots, translations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+azo-core = { workspace = true, features = ["std"] }
+egui = "0.38"
+serde = { version = "1", features = ["derive"] }
+serde_json = { workspace = true }

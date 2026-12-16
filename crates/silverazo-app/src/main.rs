@@ -16,8 +16,8 @@ mod prefs;
 mod render;
 mod tasks;
 mod tray;
-mod view;
-mod widgets;
+// Shared GUI parts (the azo apps use the same ones).
+use azo_ui::{view, widgets};
 
 use std::path::PathBuf;
 
@@ -46,7 +46,9 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     // Settings, library and AI models of the old "Argento" versions move to the Silverazo folders once.
-    silverazo_photocraft::config::migrate_from_old_name();
+    azo_link::config::migrate_from_old_name();
+    // The PhotoCraft link moves to the folder shared by all azo apps once.
+    azo_link::config::migrate_to_shared(&azo_link::SILVERAZO);
 
     let prefs = prefs::Prefs::load();
     i18n::init(&prefs.language);

@@ -1,0 +1,22 @@
+[package]
+name = "azo-core"
+description = "Shared image engine of the azo apps (Silverazo, Colorazo): images, colour, blur, noise, shared filters, local-adjustment masks (no_std + alloc capable)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["std"]
+# `std` adds multi-threading with rayon. Without it the crate is no_std + alloc (for the wasm plug-ins).
+std = ["dep:rayon", "serde/std"]
+# Links the standard library for exact float operations (sqrt, floor, …) only: no threads. The wasm
+# plug-ins use it, because on WebAssembly libm runs slow software versions of them.
+std-math = []
+
+[dependencies]
+libm = "0.2"
+serde = { workspace = true }
+rayon = { version = "1.10", optional = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

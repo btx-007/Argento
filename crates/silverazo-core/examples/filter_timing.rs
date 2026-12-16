@@ -105,6 +105,7 @@ fn main() {
         spread: 25.0,
         style: 50.0,
         seed: 0,
+        colour: None,
     };
     time("border rgb", 5, || {
         let mut x = img.clone();

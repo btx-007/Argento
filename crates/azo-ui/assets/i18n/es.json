@@ -1,0 +1,20 @@
+{
+  "dialog.enter_hint": "Tecla Intro",
+  "dialog.esc_hint": "Tecla Esc",
+  "curve.hint": "Clic para añadir un punto, arrastrar para moverlo, doble clic para quitarlo",
+  "prefs.use_last": "Usar el último",
+  "section.close": "Quitar este filtro y sus ajustes. Ctrl+Z o + Añadir filtro lo recupera.",
+  "section.hide_global": "Ocultar los ajustes de toda la imagen de esta sección; los puntos, líneas y polígonos de control siguen funcionando",
+  "section.reset": "Restablecer esta sección",
+  "section.switch": "Activar o desactivar esta sección",
+  "slider.hint": "Doble clic para restablecer · ↑/↓ para ajustar (Mayús ×10) · RePág/AvPág para máx/mín",
+  "slider.type_hint": "Haz clic para escribir un valor",
+  "view.after": "Después",
+  "view.before": "Antes",
+  "view.drop_here": "Abre una imagen o suéltala aquí",
+  "view.place_center": "Haz clic en la imagen para situar el centro de la viñeta (Esc cancela)",
+  "view.side_toggle": "Cambiar entre izquierda/derecha y arriba/abajo",
+  "view.split_toggle": "Cambiar entre divisor vertical y horizontal",
+  "zoom.fill": "Rellenar",
+  "zoom.fit": "Ajustar"
+}

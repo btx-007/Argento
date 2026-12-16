@@ -1,13 +1,15 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/azo-core",
     "crates/silverazo-core",
-    "crates/silverazo-io",
+    "crates/azo-io",
     "crates/silverazo-cli",
     "crates/silverazo-app",
-    "crates/silverazo-photocraft",
+    "crates/azo-link",
     "crates/silverazo-launch",
-    "crates/silverazo-ai",
+    "crates/azo-ai",
+    "crates/azo-ui",
     "plugins/silverazo-filter",
 ]
 
@@ -17,9 +19,12 @@ edition = "2021"
 license = "Apache-2.0"
 
 [workspace.dependencies]
+azo-core = { path = "crates/azo-core", default-features = false }
 silverazo-core = { path = "crates/silverazo-core" }
-silverazo-io = { path = "crates/silverazo-io" }
-silverazo-photocraft = { path = "crates/silverazo-photocraft" }
+azo-io = { path = "crates/azo-io" }
+azo-link = { path = "crates/azo-link" }
+azo-ai = { path = "crates/azo-ai" }
+azo-ui = { path = "crates/azo-ui" }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 serde_json = "1"
 anyhow = "1"
@@ -33,5 +38,7 @@ codegen-units = 4
 opt-level = 3
 [profile.dev.package.silverazo-core]
 opt-level = 3
-[profile.dev.package.silverazo-ai]
+[profile.dev.package.azo-core]
+opt-level = 3
+[profile.dev.package.azo-ai]
 opt-level = 3

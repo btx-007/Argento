@@ -12,6 +12,7 @@
 //! ```
 
 use anyhow::{Context, Result};
+use azo_io::SaveOptions;
 use clap::{Parser, Subcommand};
 use silverazo_core::color::{linear_to_srgb, srgb_to_linear};
 use silverazo_core::lite;
@@ -19,7 +20,6 @@ use silverazo_core::presets::builtin;
 use silverazo_core::presets::films::{film_by_name, FILMS};
 use silverazo_core::settings::{ColorFilter, ColorFilterPreset, Settings};
 use silverazo_core::{pipeline, ImageF32, RenderCtx};
-use silverazo_io::SaveOptions;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -203,13 +203,14 @@ fn render_like_gui(img: &ImageF32, s: &Settings) -> ImageF32 {
 }
 
 fn save_jpeg_sheet(path: &Path, sheet: &ImageF32) -> Result<()> {
-    silverazo_io::save(
+    azo_io::save(
         path,
         sheet,
         SaveOptions {
             bit_depth: 8,
             jpeg_quality: 90,
             dpi: None,
+            ..Default::default()
         },
     )
 }
@@ -225,17 +226,18 @@ fn main() -> Result<()> {
         } => {
             let s = look.settings()?;
             let t0 = Instant::now();
-            let src = silverazo_io::load(&input)?;
+            let src = azo_io::load(&input)?;
             let t1 = Instant::now();
             let out = render_like_gui(&src.image, &s);
             let t2 = Instant::now();
-            silverazo_io::save_with_meta(
+            azo_io::save_with_meta(
                 &output,
                 &out,
                 SaveOptions {
                     bit_depth: depth,
                     jpeg_quality: quality,
                     dpi: None,
+                    ..Default::default()
                 },
                 &src.meta,
             )?;
@@ -256,7 +258,7 @@ fn main() -> Result<()> {
             look,
         } => {
             let base = look.settings()?;
-            let src = silverazo_io::load(&input)?.image.downscale_to(tile);
+            let src = azo_io::load(&input)?.image.downscale_to(tile);
             let mut tiles = vec![src.clone()];
             for preset in ColorFilterPreset::ALL {
                 let mut s = base.clone();
@@ -276,7 +278,7 @@ fn main() -> Result<()> {
             tile,
             crop,
         } => {
-            let full = silverazo_io::load(&input)?.image;
+            let full = azo_io::load(&input)?.image;
             let full_w = full.w;
             let src = match crop {
                 Some(c) => centre_crop(&full, c),
@@ -303,7 +305,7 @@ fn main() -> Result<()> {
             look,
         } => {
             let base = look.settings()?;
-            let src = silverazo_io::load(&input)?.image.downscale_to(tile);
+            let src = azo_io::load(&input)?.image.downscale_to(tile);
             let mut tiles = vec![src.clone()];
             for f in FILMS {
                 let mut s = base.clone();
@@ -333,7 +335,7 @@ fn main() -> Result<()> {
             if let Some(l) = look {
                 p.look = l;
             }
-            let src = silverazo_io::load(&input)?;
+            let src = azo_io::load(&input)?;
             let (w, h) = (src.image.w, src.image.h);
             // The plug-in receives the stored (encoded) values, so encode, render, decode.
             let mut buf: Vec<f32> = src
@@ -350,13 +352,14 @@ fn main() -> Result<()> {
             for (px, c) in out.data.iter_mut().zip(buf.as_chunks::<3>().0) {
                 *px = c.map(srgb_to_linear);
             }
-            silverazo_io::save_with_meta(
+            azo_io::save_with_meta(
                 &output,
                 &out,
                 SaveOptions {
                     bit_depth: depth,
                     jpeg_quality: quality,
                     dpi: None,
+                    ..Default::default()
                 },
                 &src.meta,
             )?;

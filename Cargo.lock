@@ -230,6 +230,65 @@ dependencies = [
 ]
 
 [[package]]
+name = "azo-ai"
+version = "0.2.2"
+dependencies = [
+ "anyhow",
+ "candle-core",
+ "candle-nn",
+ "candle-transformers",
+ "directories",
+ "image",
+ "sha2",
+ "ureq",
+]
+
+[[package]]
+name = "azo-core"
+version = "0.2.2"
+dependencies = [
+ "libm",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "azo-io"
+version = "0.2.2"
+dependencies = [
+ "anyhow",
+ "azo-core",
+ "image",
+ "tiff",
+]
+
+[[package]]
+name = "azo-link"
+version = "0.2.2"
+dependencies = [
+ "anyhow",
+ "azo-core",
+ "azo-io",
+ "directories",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "azo-ui"
+version = "0.2.2"
+dependencies = [
+ "azo-core",
+ "egui",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "base64"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3808,24 +3867,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
-name = "silverazo-ai"
-version = "0.2.2"
-dependencies = [
- "anyhow",
- "candle-core",
- "candle-nn",
- "candle-transformers",
- "image",
- "sha2",
- "ureq",
-]
-
-[[package]]
 name = "silverazo-app"
 version = "0.2.2"
 dependencies = [
  "anyhow",
  "arboard",
+ "azo-ai",
+ "azo-io",
+ "azo-link",
+ "azo-ui",
  "chrono",
  "crossbeam-channel",
  "directories",
@@ -3838,10 +3888,7 @@ dependencies = [
  "rfd",
  "serde",
  "serde_json",
- "silverazo-ai",
  "silverazo-core",
- "silverazo-io",
- "silverazo-photocraft",
  "tray-icon",
  "windows-sys 0.61.2",
  "winresource",
@@ -3852,10 +3899,10 @@ name = "silverazo-cli"
 version = "0.2.2"
 dependencies = [
  "anyhow",
+ "azo-io",
  "clap",
  "serde_json",
  "silverazo-core",
- "silverazo-io",
  "winresource",
 ]
 
@@ -3863,8 +3910,8 @@ dependencies = [
 name = "silverazo-core"
 version = "0.2.2"
 dependencies = [
+ "azo-core",
  "libm",
- "rayon",
  "serde",
  "serde_json",
 ]
@@ -3880,37 +3927,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "silverazo-io"
-version = "0.2.2"
-dependencies = [
- "anyhow",
- "image",
- "silverazo-core",
- "tiff",
-]
-
-[[package]]
 name = "silverazo-launch"
 version = "0.2.2"
 dependencies = [
  "anyhow",
- "silverazo-photocraft",
+ "azo-link",
  "winresource",
-]
-
-[[package]]
-name = "silverazo-photocraft"
-version = "0.2.2"
-dependencies = [
- "anyhow",
- "directories",
- "hex",
- "serde",
- "serde_json",
- "sha2",
- "silverazo-core",
- "silverazo-io",
- "windows-sys 0.61.2",
 ]
 
 [[package]]
