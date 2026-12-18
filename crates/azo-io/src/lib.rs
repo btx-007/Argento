@@ -309,9 +309,15 @@ pub fn save_edit_later(
     Ok(())
 }
 
-/// Reads the edit-later part of a TIFF, if it has one. `Ok(None)` for every other file, including
-/// TIFFs without an edit-later tag ([`EDIT_LATER_TAGS`]) and non-TIFF files.
+/// Reads the edit-later part of a TIFF, if it has one, with the original in linear light. `Ok(None)`
+/// for every other file, including TIFFs without an edit-later tag ([`EDIT_LATER_TAGS`]) and non-TIFF
+/// files.
 pub fn read_edit_later(path: &Path) -> Result<Option<EditLater>> {
+    read_edit_later_with(path, Transfer::Linear)
+}
+
+/// [`read_edit_later`] with the original in linear light or as sRGB-encoded values (Colorazo).
+pub fn read_edit_later_with(path: &Path, transfer: Transfer) -> Result<Option<EditLater>> {
     use tiff::decoder::{Decoder, DecodingResult, Limits};
     if Format::from_path(path).ok() != Some(Format::Tiff) {
         return Ok(None);
@@ -333,10 +339,18 @@ pub fn read_edit_later(path: &Path) -> Result<Option<EditLater>> {
         return Ok(None);
     };
     let (w, h) = d.dimensions()?;
-    let image = match d.read_image().context("cannot read the original image")? {
-        DecodingResult::U8(v) if v.len() == (w * h * 3) as usize => ImageF32::from_srgb8(w, h, &v),
-        DecodingResult::U16(v) if v.len() == (w * h * 3) as usize => {
+    let n = (w * h * 3) as usize;
+    let image = match (
+        d.read_image().context("cannot read the original image")?,
+        transfer,
+    ) {
+        (DecodingResult::U8(v), Transfer::Linear) if v.len() == n => ImageF32::from_srgb8(w, h, &v),
+        (DecodingResult::U8(v), Transfer::Encoded) if v.len() == n => from_codes(w, h, &v, 255.0),
+        (DecodingResult::U16(v), Transfer::Linear) if v.len() == n => {
             ImageF32::from_srgb16(w, h, &v, lut16())
+        }
+        (DecodingResult::U16(v), Transfer::Encoded) if v.len() == n => {
+            from_codes(w, h, &v, 65535.0)
         }
         _ => bail!("the original image in this file has an unexpected format"),
     };
@@ -655,6 +669,43 @@ mod tests {
                     assert!((a[c] - b[c]).abs() < tol, "{a:?} vs {b:?}");
                 }
             }
+        }
+        // Colorazo: sRGB-encoded values come back as the same codes (bit-exact at 8 and 16 bits).
+        for depth in [8u8, 16] {
+            let max = if depth == 16 { 65535.0 } else { 255.0 };
+            let mut enc = ImageF32::new(40, 30);
+            for (i, p) in enc.data.iter_mut().enumerate() {
+                *p = [
+                    (i % 256) as f32 / 255.0,
+                    0.5,
+                    ((i * 7) % 65536) as f32 / 65535.0,
+                ]
+                .map(|v| (v * max).round() / max);
+            }
+            let opt = SaveOptions {
+                bit_depth: depth,
+                transfer: Transfer::Encoded,
+                ..Default::default()
+            };
+            let p = temp(&format!("later_enc{depth}.tif"));
+            save_edit_later(
+                &p,
+                &enc,
+                opt,
+                &Metadata::default(),
+                &enc,
+                depth,
+                COLORAZO_TAG,
+                "{}",
+            )
+            .unwrap();
+            let later = read_edit_later_with(&p, Transfer::Encoded)
+                .unwrap()
+                .expect("edit-later data");
+            assert_eq!(
+                later.original.image.data, enc.data,
+                "{depth}-bit codes unchanged"
+            );
         }
         // A plain TIFF and a JPEG have no edit-later part.
         let p = temp("plain.tif");
