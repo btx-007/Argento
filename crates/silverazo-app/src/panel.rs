@@ -553,6 +553,7 @@ section_flags!(
     ColorFilter,
     BasicAdjustments,
     SelectiveTones,
+    DodgeBurn,
     Haze,
     FilmGrain,
     Toning,
@@ -683,6 +684,25 @@ pub fn filters(ui: &mut Ui, s: &mut Settings, input: &PanelIn, out: &mut PanelOu
     if (reset_basic || reset_st) && !alt {
         s.local.list.clear();
     }
+
+    filter_section(
+        ui,
+        "db",
+        tr("filter.dodge_burn"),
+        |d: &DodgeBurn| d.present,
+        &mut s.dodge_burn,
+        |d| (&mut d.enabled, None),
+        out,
+        |ui, d, _| {
+            let mut e = Edit::default();
+            e |= Slider::pct(tr("db.burn"), DODGE_BURN_STRENGTH_RANGE).show(ui, &mut d.burn);
+            e |= Slider::pct(tr("db.dodge"), DODGE_BURN_STRENGTH_RANGE).show(ui, &mut d.dodge);
+            e |= Slider::pct(tr("db.size"), DODGE_BURN_SIZE_RANGE).show(ui, &mut d.size);
+            e |= Slider::pct(tr("db.threshold"), DODGE_BURN_THRESHOLD_RANGE)
+                .show(ui, &mut d.threshold);
+            e
+        },
+    );
 
     filter_section(
         ui,

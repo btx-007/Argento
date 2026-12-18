@@ -3,7 +3,7 @@
 //! 1. Haze removal on linear RGB ([`convert`])
 //! 2. B&W conversion: film sensitivity + colour filter → `L` ([`convert`])
 //! 3. Basic Adjustments: brightness group → contrast group → structure group → tonality protection ([`tone`])
-//! 4. Selective Tones ([`tone`])
+//! 4. Selective Tones, then Dodge & Burn (shared with Colorazo) ([`tone`])
 //! 5. Film Types levels and RGB curve ([`tone`])
 //! 6. Grain: film grain (profile), then original grain ([`finish`])
 //! 7. Toning → RGB ([`finish`])
@@ -30,7 +30,7 @@ use crate::filters::grain::{self, GrainLayer};
 use crate::filters::selective_tones::{self, SelectiveTonesParams};
 use crate::filters::toning::{self, ToningParams};
 use crate::filters::vignette::{VignetteMap, VignetteParams};
-use crate::filters::{bw, curves, film, haze, selective_color, Canvas, Target};
+use crate::filters::{bw, curves, dodge_burn, film, haze, selective_color, Canvas, Target};
 use crate::image::{GrayF32, ImageF32};
 use crate::local::field::Field;
 use crate::local::mask::{self, LocalFields, MaskSource, RefColor};
@@ -278,6 +278,18 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
             },
         );
     }
+    // 4b. Dodge & Burn.
+    if s.dodge_burn_active() {
+        let db = &s.dodge_burn;
+        let sigma = ctx.radii().px(db.size, l);
+        dodge_burn::apply(
+            l,
+            &db.values(),
+            &Field::constant(db.burn / 100.0),
+            &Field::constant(db.dodge / 100.0),
+            sigma,
+        );
+    }
     film::apply_tone(l, &s.film);
 }
 
@@ -434,6 +446,9 @@ pub fn tile_margin(s: &Settings, short: f32) -> u32 {
         || s.local_uses(LocalSlider::Structure)
     {
         pct += 1.2;
+    }
+    if s.dodge_burn_active() {
+        pct += 2.5 * s.dodge_burn.size; // 2σ of the spot blur + 2σ of the soft selection (σ/4)
     }
     // Feathered polygon masks blur too.
     pct += mask::mask_reach_pct(s);
@@ -691,6 +706,41 @@ mod tests {
         let (whole, ctx) = render_output(&src, &s, &RenderCtx::default());
         let whole = crop_rgb(&whole.into_rgb(), r);
         let part = render_region(&src, &s, &ctx, r).into_rgb();
+        let max = part
+            .data
+            .iter()
+            .flatten()
+            .zip(whole.data.iter().flatten())
+            .map(|(a, b)| (linear_to_srgb(*a) - linear_to_srgb(*b)).abs())
+            .fold(0.0f32, f32::max);
+        assert!(max < 1.0 / 255.0, "max difference {max}");
+    }
+
+    #[test]
+    fn dodge_burn_changes_the_image_and_tiles_match() {
+        let (w, h) = (160u32, 120u32);
+        let src = photo(w, h);
+        let mut s = Settings::neutral();
+        s.dodge_burn.present = true;
+        s.dodge_burn.size = 4.0;
+        s.dodge_burn.threshold = 5.0;
+        let plain = render(&src, &Settings::neutral(), &RenderCtx::default());
+        let (whole, ctx) = render_output(&src, &s, &RenderCtx::default());
+        let whole = whole.into_rgb();
+        assert_ne!(whole, plain);
+        // Switched off: no effect.
+        let mut off = s.clone();
+        off.dodge_burn.enabled = false;
+        assert_eq!(render(&src, &off, &RenderCtx::default()), plain);
+        // A tile with its margin matches the whole render (blur tails only).
+        let r = Region {
+            x: 50,
+            y: 30,
+            w: 60,
+            h: 40,
+        };
+        let part = render_region(&src, &s, &ctx, r).into_rgb();
+        let whole = crop_rgb(&whole, r);
         let max = part
             .data
             .iter()

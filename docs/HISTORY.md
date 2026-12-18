@@ -89,6 +89,7 @@ Details and test tables: `docs/photocraft-api-findings.md`.
 - Colorazo: decided 2026-12-15 to give it its own repository and move the common parts of Silverazo into shared
   `azo-*` crates in this repository (Colorazo plan, phase 0). Colorazo is built in its own sessions; that phase 0
   changes this repository, so check for its commits before editing the same files.
-- Dodge & Burn filter (user's idea, 2026-12-17), after Colorazo's phase 10: find small areas darker or brighter than
-  their surroundings and burn the dark ones / dodge the bright ones. Shared by both apps: its pixel maths goes into
-  `azo-core`, and Silverazo gets it as a filter too. Details in Colorazo's `docs/HISTORY.md`.
+- Dodge & Burn filter (user's idea, 2026-12-17): **built 2026-12-18**, not released yet. The maths is in
+  `azo-core/src/filters/dodge_burn.rs` (shared with Colorazo); Silverazo has it as the section **Dodge & Burn**
+  (pipeline step 4b, after Selective Tones): Burn, Dodge, Size, Threshold. Not yet: local-adjustment sliders
+  for it, and the PhotoCraft plug-in. Sample: `samples/dodge_burn/compare.jpg`.

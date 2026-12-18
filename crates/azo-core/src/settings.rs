@@ -92,6 +92,12 @@ pub const BORDER_SIZE_RANGE: Range = Range::new(0.0, 100.0, 20.0);
 pub const BORDER_SPREAD_RANGE: Range = Range::new(0.0, 100.0, 25.0);
 /// Image border: style (clean → rough).
 pub const BORDER_STYLE_RANGE: Range = Range::new(0.0, 100.0, 50.0);
+/// Dodge & Burn: strength for the darker spots (burn) and for the brighter spots (dodge), %.
+pub const DODGE_BURN_STRENGTH_RANGE: Range = Range::new(0.0, 100.0, 50.0);
+/// Dodge & Burn: size of the spots it looks for, % of the short side.
+pub const DODGE_BURN_SIZE_RANGE: Range = Range::new(0.2, 5.0, 1.0);
+/// Dodge & Burn: how much a spot must differ from its surroundings before it is emphasized, %.
+pub const DODGE_BURN_THRESHOLD_RANGE: Range = Range::new(0.0, 100.0, 20.0);
 
 /// Id meaning "no preset / off" for vignette, burn edges, borders and film grain.
 pub const OFF: &str = "off";
@@ -171,6 +177,34 @@ impl Curves {
         !(curve_is_identity(&self.red)
             && curve_is_identity(&self.green)
             && curve_is_identity(&self.blue))
+    }
+}
+
+// ---------------------------------------------------------------- Dodge & Burn
+
+/// Dodge & Burn values (shared filter `filters::dodge_burn`). Burn and dodge can also be changed by local
+/// adjustments, so the filter takes them as fields; size and threshold are global only.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DodgeBurnValues {
+    /// Darkens the darker spots, 0..100.
+    pub burn: f32,
+    /// Lightens the brighter spots, 0..100.
+    pub dodge: f32,
+    /// Spot size, % of the short side.
+    pub size: f32,
+    /// Minimum difference to the surroundings, 0..100.
+    pub threshold: f32,
+}
+
+impl Default for DodgeBurnValues {
+    fn default() -> Self {
+        Self {
+            burn: DODGE_BURN_STRENGTH_RANGE.default,
+            dodge: DODGE_BURN_STRENGTH_RANGE.default,
+            size: DODGE_BURN_SIZE_RANGE.default,
+            threshold: DODGE_BURN_THRESHOLD_RANGE.default,
+        }
     }
 }
 

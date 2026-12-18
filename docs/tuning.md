@@ -331,3 +331,17 @@ Measured on PhotoCraft 0.24.6 (headless `photocraft-cli`), 12 cores, a 6230×415
 - **Not done yet:** a manual click-through in the real window (mouse input didn't reach the test window this
   session; the clicks are covered by the headless UI test `ai_tool_clicks_start_and_refine_a_selection` and the
   pipeline by `end_to_end_on_a_photo`, ignored by default as it needs the models).
+
+## Dodge & Burn (shared with Colorazo, 2026-12-18)
+
+The user described the idea; there is no formula in a plan, so every constant here is a first choice
+(`azo-core/src/filters/dodge_burn.rs`):
+
+- Surroundings: gaussian of σ = Size % of the short side (default 1 %). Spots much larger than σ count as
+  surroundings and are left alone.
+- Threshold 100 % = an `L` difference of 0.15; the gate rises over the next 0.03 (smooth step). Default 20 %.
+- Strength 100 % multiplies the spot's difference to its surroundings by 3.5 (gain 2.5). Burn and dodge are
+  exponential (`L·exp(…)` and `1 − (1 − L)·exp(…)`), so they never clip; the divisor floor 0.05 keeps deep
+  shadows and bright highlights calm.
+- The first version blurred the change itself (σ/4) for soft edges, which made small dark spots smudgy; now only
+  the selection is blurred and the detail inside stays sharp.

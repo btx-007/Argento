@@ -250,7 +250,7 @@ pub struct LeftIn<'a> {
 /// The 9 filters (key, check, add). Also used by the right panel's "+ Add filter" menu.
 pub(crate) type FilterEntry = (&'static str, fn(&Settings) -> bool, fn(&mut Settings));
 
-pub(crate) const FILTERS: [FilterEntry; 9] = [
+pub(crate) const FILTERS: [FilterEntry; 10] = [
     (
         "filter.color_filter",
         |s| s.color_filter.present,
@@ -265,6 +265,11 @@ pub(crate) const FILTERS: [FilterEntry; 9] = [
         "filter.selective_tones",
         |s| s.selective_tones.present,
         |s| s.selective_tones.present = true,
+    ),
+    (
+        "filter.dodge_burn",
+        |s| s.dodge_burn.present,
+        |s| s.dodge_burn.present = true,
     ),
     ("filter.haze", |s| s.haze.present, |s| s.haze.present = true),
     (

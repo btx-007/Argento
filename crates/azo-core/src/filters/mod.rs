@@ -6,6 +6,7 @@ pub mod burn;
 pub mod bw;
 
 pub mod curves;
+pub mod dodge_burn;
 
 pub mod grain;
 pub mod haze;

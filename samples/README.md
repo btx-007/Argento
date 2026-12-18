@@ -16,6 +16,7 @@ white stone and fine texture show the colour filters, film types, structure and 
 | `plugin/plugin_042_selenium.jpg` | Look 042 as the PhotoCraft plug-in renders it. | `silverazo-cli lite --look 042` |
 | `ai/object_whole_stone.jpg`, `ai/object_cap_only.jpg` | Object Selection AI from one click on the stone and one on the cap (red = not selected). | `cargo run --release -p azo-ai --example ai_probe -- <models> photo/milestone.jpg <prefix> 0.64,0.55 0.64,0.15` |
 | `ai/depth_map.jpg` | Depth Mask AI (light = near). | same command |
+| `dodge_burn/compare.jpg`, `dodge_burn/bw_dodge_burn.jpg` | Neutral B&W, before and after Dodge & Burn (burn 70, dodge 70, size 1, threshold 15). | `silverazo-cli apply --settings <file>` with a `dodge_burn` section |
 
 Every command takes `--in photo/milestone.jpg --out <file>` (run from this folder, or adjust the paths).
 The screenshots in the user guide (`docs/guide-img/`) use the same photo.

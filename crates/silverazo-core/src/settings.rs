@@ -434,6 +434,47 @@ pub type LocalAdjustments = azo_core::settings::LocalAdjustments<LocalValues>;
 
 // ---------------------------------------------------------------- all settings
 
+// ---------------------------------------------------------------- Dodge & Burn
+
+/// Dodge & Burn section (shared filter `azo_core::filters::dodge_burn`, also in Colorazo). Pipeline step
+/// 4b, after Selective Tones. Global values only (no local-adjustment sliders yet).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DodgeBurn {
+    pub present: bool,
+    pub enabled: bool,
+    pub burn: f32,
+    pub dodge: f32,
+    pub size: f32,
+    pub threshold: f32,
+}
+
+impl Default for DodgeBurn {
+    fn default() -> Self {
+        let v = DodgeBurnValues::default();
+        Self {
+            present: false,
+            enabled: true,
+            burn: v.burn,
+            dodge: v.dodge,
+            size: v.size,
+            threshold: v.threshold,
+        }
+    }
+}
+
+impl DodgeBurn {
+    /// The shared filter's values.
+    pub fn values(&self) -> DodgeBurnValues {
+        DodgeBurnValues {
+            burn: self.burn,
+            dodge: self.dodge,
+            size: self.size,
+            threshold: self.threshold,
+        }
+    }
+}
+
 /// What the compare view shows as "before".
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ReferenceImage {
@@ -450,6 +491,7 @@ pub struct Settings {
     pub color_filter: ColorFilter,
     pub basic: BasicAdjustments,
     pub selective_tones: SelectiveTones,
+    pub dodge_burn: DodgeBurn,
     pub haze: Haze,
     pub toning: Toning,
     pub vignette: Vignette,
@@ -501,6 +543,12 @@ impl Settings {
     /// Selective Tones active.
     pub fn selective_tones_active(&self) -> bool {
         self.selective_tones.present && self.selective_tones.enabled
+    }
+
+    /// Dodge & Burn active (present, enabled and with some strength).
+    pub fn dodge_burn_active(&self) -> bool {
+        let d = &self.dodge_burn;
+        d.present && d.enabled && (d.burn > 0.0 || d.dodge > 0.0)
     }
 
     /// Haze removal active.
@@ -634,6 +682,12 @@ impl Settings {
         ] {
             *v = TONE_RANGE.clamp(*v);
         }
+
+        let db = &mut self.dodge_burn;
+        db.burn = DODGE_BURN_STRENGTH_RANGE.clamp(db.burn);
+        db.dodge = DODGE_BURN_STRENGTH_RANGE.clamp(db.dodge);
+        db.size = DODGE_BURN_SIZE_RANGE.clamp(db.size);
+        db.threshold = DODGE_BURN_THRESHOLD_RANGE.clamp(db.threshold);
 
         self.haze.intensity = HAZE_RANGE.clamp(self.haze.intensity);
 
