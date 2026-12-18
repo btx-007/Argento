@@ -3,6 +3,8 @@
 //!
 //! 1. Starts PhotoCraft with the control channel (unless a linked one already runs).
 //! 2. Starts the app (from the same folder) in linked mode, or brings the running one to the front.
+//! 3. When it started PhotoCraft, it also starts every other installed azo app (Colorazo BUILD_PLAN §11),
+//!    minimised (`--linked --tray`), so each app's hotkey works at once. One PhotoCraft serves them all.
 //!
 //! Then, in PhotoCraft, press the app's hotkey (Silverazo Ctrl+Alt+A, Colorazo Ctrl+Alt+C) to edit the
 //! current image there.
@@ -12,8 +14,6 @@
 //! "Edit in PhotoCraft" reaches the linked window instead of starting a second, unlinked PhotoCraft.
 //!
 //! Every run appends what it did to `launch.log` next to `link.json` (last 400 lines kept).
-//!
-//! Colorazo BUILD_PLAN §11 (phase 8): starting *every* installed azo app in the tray is still to come.
 
 use crate::app::LinkApp;
 use crate::config::LinkConfig;
@@ -58,13 +58,19 @@ pub fn main(app: &LinkApp, early_log: Vec<String>) {
 
 fn run(app: &LinkApp, log: &mut Log) -> Result<()> {
     let mut cfg = LinkConfig::load();
-    match start_linked(&mut cfg)? {
-        Started::AlreadyRunning => log.line(format!(
-            "linked PhotoCraft already running on port {}",
-            cfg.port
-        )),
-        Started::Started { port } => log.line(format!("started linked PhotoCraft on port {port}")),
-    }
+    let fresh = match start_linked(&mut cfg)? {
+        Started::AlreadyRunning => {
+            log.line(format!(
+                "linked PhotoCraft already running on port {}",
+                cfg.port
+            ));
+            false
+        }
+        Started::Started { port } => {
+            log.line(format!("started linked PhotoCraft on port {port}"));
+            true
+        }
+    };
     cfg.save()?;
     let files: Vec<PathBuf> = std::env::args_os()
         .skip(1)
@@ -93,10 +99,34 @@ fn run(app: &LinkApp, log: &mut Log) -> Result<()> {
             std::thread::sleep(Duration::from_millis(1500));
         }
     }
+    if fresh {
+        for other in crate::APPS.iter().filter(|a| a.exe != app.exe) {
+            log.line(start_in_background(other));
+        }
+    }
     for l in open_files(&cfg, &files)? {
         log.line(l);
     }
     Ok(())
+}
+
+/// Starts another installed azo app minimised and linked, unless it is not installed or already runs.
+/// Returns the log line.
+fn start_in_background(app: &LinkApp) -> String {
+    let addr = SocketAddr::from(([127, 0, 0, 1], app.instance_port));
+    if TcpStream::connect_timeout(&addr, Duration::from_millis(300)).is_ok() {
+        return format!("{} already running", app.name);
+    }
+    let Some(exe) = crate::detect::find_app(app) else {
+        return format!("{} not installed", app.name);
+    };
+    match std::process::Command::new(&exe)
+        .args(["--linked", "--tray"])
+        .spawn()
+    {
+        Ok(_) => format!("started {} in the background ({})", app.name, exe.display()),
+        Err(e) => format!("cannot start {}: {e}", exe.display()),
+    }
 }
 
 /// Lines for `launch.log`, written once at the end of the run.

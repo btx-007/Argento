@@ -1,4 +1,4 @@
-//! Locating the PhotoCraft executable.
+//! Locating the PhotoCraft executable and the installed azo apps.
 
 use std::path::PathBuf;
 
@@ -36,4 +36,49 @@ pub fn candidates() -> Vec<PathBuf> {
 /// First existing PhotoCraft executable, if any.
 pub fn find_photocraft() -> Option<PathBuf> {
     candidates().into_iter().find(|p| p.is_file())
+}
+
+/// Where `app` may be installed, most likely first: next to the running program (an azo app's own
+/// folder, or a development build), then its per-user install folder.
+pub fn app_candidates(app: &crate::LinkApp) -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|d| d.to_path_buf()))
+    {
+        v.push(dir.join(app.exe_file()));
+    }
+    #[cfg(windows)]
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        v.push(
+            PathBuf::from(local)
+                .join("Programs")
+                .join(app.name)
+                .join(app.exe_file()),
+        );
+    }
+    #[cfg(target_os = "macos")]
+    v.push(PathBuf::from(format!(
+        "/Applications/{0}.app/Contents/MacOS/{1}",
+        app.name, app.exe
+    )));
+    v
+}
+
+/// The first existing executable of `app`, if it is installed.
+pub fn find_app(app: &crate::LinkApp) -> Option<PathBuf> {
+    app_candidates(app).into_iter().find(|p| p.is_file())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn app_candidates_start_next_to_the_running_program() {
+        let c = app_candidates(&crate::COLORAZO);
+        let here = std::env::current_exe().unwrap();
+        assert_eq!(c[0].parent(), here.parent());
+        assert!(c.iter().all(|p| p.ends_with(crate::COLORAZO.exe_file())));
+    }
 }

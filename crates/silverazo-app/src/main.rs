@@ -2,6 +2,7 @@
 //!
 //! `silverazo [--linked] [image…]`
 //!   --linked   started by silverazo-launch: PhotoCraft is linked, Apply sends results back.
+//!   --tray     start minimised (the launcher starts the other azo apps this way).
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod ai;
@@ -23,10 +24,14 @@ use std::path::PathBuf;
 
 fn main() -> eframe::Result {
     let mut linked = false;
+    let mut background = false;
     let mut files: Vec<PathBuf> = Vec::new();
     for a in std::env::args().skip(1) {
         match a.as_str() {
             "--linked" => linked = true,
+            "--tray" => background = true,
+            // Options of newer azo versions are not files.
+            s if s.starts_with("--") => {}
             _ => files.push(PathBuf::from(a)),
         }
     }
@@ -60,7 +65,7 @@ fn main() -> eframe::Result {
             .with_min_inner_size([900.0, 600.0])
             // Started by the launcher next to PhotoCraft: use the whole screen (the saved size of
             // an earlier session can be small, e.g. after the window was minimised on Apply).
-            .with_maximized(linked)
+            .with_maximized(linked && !background)
             .with_icon(egui::IconData {
                 rgba: tray::icon_rgba(64),
                 width: 64,
@@ -93,6 +98,7 @@ fn main() -> eframe::Result {
                 cc,
                 prefs,
                 linked,
+                background,
                 files,
                 (tx, rx),
             )))

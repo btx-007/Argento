@@ -139,6 +139,8 @@ pub struct SilverazoApp {
     tray: Option<crate::tray::Tray>,
     /// Quit was chosen in the tray menu: let the window close for real.
     quitting: bool,
+    /// Started with `--tray` by a launcher: go to the background after the first frame.
+    start_in_background: bool,
     _hotkey: Option<global_hotkey::GlobalHotKeyManager>,
     /// AI masks: worker, model downloads.
     ai: crate::ai::AiState,
@@ -158,6 +160,7 @@ impl SilverazoApp {
         cc: &eframe::CreationContext<'_>,
         prefs: Prefs,
         linked: bool,
+        background: bool,
         files: Vec<PathBuf>,
         msg: (Sender<Msg>, Receiver<Msg>),
     ) -> Self {
@@ -232,6 +235,7 @@ impl SilverazoApp {
             linked,
             tray: None,
             quitting: false,
+            start_in_background: background,
             _hotkey: hotkey,
             ai: {
                 let c = ctx.clone();
@@ -2397,6 +2401,9 @@ impl eframe::App for SilverazoApp {
         if self.doc.is_some() {
             // Keep checking for idle tile/loupe requests.
             ctx.request_repaint_after(Duration::from_millis(200));
+        }
+        if std::mem::take(&mut self.start_in_background) {
+            self.send_to_background();
         }
         if ctx.input(|i| i.viewport().close_requested()) {
             if self.tray.is_some() && !self.quitting {
