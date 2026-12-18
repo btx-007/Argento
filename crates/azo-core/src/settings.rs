@@ -98,6 +98,14 @@ pub const DODGE_BURN_STRENGTH_RANGE: Range = Range::new(0.0, 100.0, 50.0);
 pub const DODGE_BURN_SIZE_RANGE: Range = Range::new(0.2, 5.0, 1.0);
 /// Dodge & Burn: how much a spot must differ from its surroundings before it is emphasized, %.
 pub const DODGE_BURN_THRESHOLD_RANGE: Range = Range::new(0.0, 100.0, 20.0);
+/// Light Shaping: brighten the light areas / darken the shadow areas, %.
+pub const LIGHT_SHAPING_STRENGTH_RANGE: Range = Range::new(0.0, 100.0, 60.0);
+/// Light Shaping: size of the areas, % of the short side.
+pub const LIGHT_SHAPING_SIZE_RANGE: Range = Range::new(1.0, 15.0, 5.0);
+/// Light Shaping: how closely the change follows the edges of objects, %.
+pub const LIGHT_SHAPING_EDGES_RANGE: Range = Range::new(0.0, 100.0, 50.0);
+/// Light Shaping: protection of the brightest areas (sky, highlights) from brightening, %.
+pub const LIGHT_SHAPING_PROTECT_RANGE: Range = Range::new(0.0, 100.0, 30.0);
 
 /// Id meaning "no preset / off" for vignette, burn edges, borders and film grain.
 pub const OFF: &str = "off";
@@ -204,6 +212,37 @@ impl Default for DodgeBurnValues {
             dodge: DODGE_BURN_STRENGTH_RANGE.default,
             size: DODGE_BURN_SIZE_RANGE.default,
             threshold: DODGE_BURN_THRESHOLD_RANGE.default,
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Light Shaping
+
+/// Light Shaping values (shared filter `filters::light_shaping`). Brighten and darken can also be changed
+/// by local adjustments, so the filter takes them as fields.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LightShapingValues {
+    /// Brightens the areas that are lighter than their surroundings, 0..100.
+    pub brighten: f32,
+    /// Darkens the areas that are darker than their surroundings, 0..100.
+    pub darken: f32,
+    /// Area size, % of the short side.
+    pub size: f32,
+    /// How closely the change follows object edges, 0..100.
+    pub follow_edges: f32,
+    /// Keeps the brightest areas from getting brighter, 0..100.
+    pub protect_highlights: f32,
+}
+
+impl Default for LightShapingValues {
+    fn default() -> Self {
+        Self {
+            brighten: LIGHT_SHAPING_STRENGTH_RANGE.default,
+            darken: LIGHT_SHAPING_STRENGTH_RANGE.default,
+            size: LIGHT_SHAPING_SIZE_RANGE.default,
+            follow_edges: LIGHT_SHAPING_EDGES_RANGE.default,
+            protect_highlights: LIGHT_SHAPING_PROTECT_RANGE.default,
         }
     }
 }

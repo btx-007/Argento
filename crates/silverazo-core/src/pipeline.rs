@@ -3,7 +3,7 @@
 //! 1. Haze removal on linear RGB ([`convert`])
 //! 2. B&W conversion: film sensitivity + colour filter → `L` ([`convert`])
 //! 3. Basic Adjustments: brightness group → contrast group → structure group → tonality protection ([`tone`])
-//! 4. Selective Tones, then Dodge & Burn (shared with Colorazo) ([`tone`])
+//! 4. Selective Tones, then Dodge & Burn and Light Shaping (both shared with Colorazo) ([`tone`])
 //! 5. Film Types levels and RGB curve ([`tone`])
 //! 6. Grain: film grain (profile), then original grain ([`finish`])
 //! 7. Toning → RGB ([`finish`])
@@ -30,7 +30,9 @@ use crate::filters::grain::{self, GrainLayer};
 use crate::filters::selective_tones::{self, SelectiveTonesParams};
 use crate::filters::toning::{self, ToningParams};
 use crate::filters::vignette::{VignetteMap, VignetteParams};
-use crate::filters::{bw, curves, dodge_burn, film, haze, selective_color, Canvas, Target};
+use crate::filters::{
+    bw, curves, dodge_burn, film, haze, light_shaping, selective_color, Canvas, Target,
+};
 use crate::image::{GrayF32, ImageF32};
 use crate::local::field::Field;
 use crate::local::mask::{self, LocalFields, MaskSource, RefColor};
@@ -290,6 +292,18 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
             sigma,
         );
     }
+    // 4c. Light Shaping.
+    if s.light_shaping_active() {
+        let ls = &s.light_shaping;
+        let sigma = ctx.radii().px(ls.size, l);
+        light_shaping::apply(
+            l,
+            &ls.values(),
+            &Field::constant(ls.brighten / 100.0),
+            &Field::constant(ls.darken / 100.0),
+            sigma,
+        );
+    }
     film::apply_tone(l, &s.film);
 }
 
@@ -450,9 +464,13 @@ pub fn tile_margin(s: &Settings, short: f32) -> u32 {
     if s.dodge_burn_active() {
         pct += 2.5 * s.dodge_burn.size; // 2σ of the spot blur + 2σ of the soft selection (σ/4)
     }
+    if s.light_shaping_active() {
+        pct += light_shaping::reach_pct(s.light_shaping.size);
+    }
     // Feathered polygon masks blur too.
     pct += mask::mask_reach_pct(s);
-    let px = crate::math::ceilf(pct.min(25.0) * short / 100.0) as u32;
+    // Up to 100 % of `S`: Light Shaping reaches 9 × its area size (25 % was enough before it).
+    let px = crate::math::ceilf(pct.min(100.0) * short / 100.0) as u32;
     // Fine structure (2σ of 1.2 px) and rounding.
     px + 4
 }
@@ -749,6 +767,46 @@ mod tests {
             .map(|(a, b)| (linear_to_srgb(*a) - linear_to_srgb(*b)).abs())
             .fold(0.0f32, f32::max);
         assert!(max < 1.0 / 255.0, "max difference {max}");
+    }
+
+    #[test]
+    fn light_shaping_changes_the_image_and_tiles_match() {
+        let (w, h) = (160u32, 120u32);
+        let src = photo(w, h);
+        let mut s = Settings::neutral();
+        s.light_shaping.present = true;
+        s.light_shaping.size = 5.0;
+        let plain = render(&src, &Settings::neutral(), &RenderCtx::default());
+        let (whole, ctx) = render_output(&src, &s, &RenderCtx::default());
+        let whole = whole.into_rgb();
+        assert_ne!(whole, plain);
+        let mut off = s.clone();
+        off.light_shaping.enabled = false;
+        assert_eq!(render(&src, &off, &RenderCtx::default()), plain);
+        for r in [
+            Region {
+                x: 0,
+                y: 0,
+                w: 50,
+                h: 40,
+            },
+            Region {
+                x: 100,
+                y: 70,
+                w: 60,
+                h: 50,
+            },
+        ] {
+            let part = render_region(&src, &s, &ctx, r).into_rgb();
+            let max = part
+                .data
+                .iter()
+                .flatten()
+                .zip(crop_rgb(&whole, r).data.iter().flatten())
+                .map(|(a, b)| (linear_to_srgb(*a) - linear_to_srgb(*b)).abs())
+                .fold(0.0f32, f32::max);
+            assert!(max < 1.0 / 255.0, "{r:?}: max difference {max}");
+        }
     }
 
     #[test]

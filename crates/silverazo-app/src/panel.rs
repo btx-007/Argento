@@ -554,6 +554,7 @@ section_flags!(
     BasicAdjustments,
     SelectiveTones,
     DodgeBurn,
+    LightShaping,
     Haze,
     FilmGrain,
     Toning,
@@ -700,6 +701,28 @@ pub fn filters(ui: &mut Ui, s: &mut Settings, input: &PanelIn, out: &mut PanelOu
             e |= Slider::pct(tr("db.size"), DODGE_BURN_SIZE_RANGE).show(ui, &mut d.size);
             e |= Slider::pct(tr("db.threshold"), DODGE_BURN_THRESHOLD_RANGE)
                 .show(ui, &mut d.threshold);
+            e
+        },
+    );
+
+    filter_section(
+        ui,
+        "ls",
+        tr("filter.light_shaping"),
+        |l: &LightShaping| l.present,
+        &mut s.light_shaping,
+        |l| (&mut l.enabled, None),
+        out,
+        |ui, l, _| {
+            let mut e = Edit::default();
+            e |= Slider::pct(tr("ls.brighten"), LIGHT_SHAPING_STRENGTH_RANGE)
+                .show(ui, &mut l.brighten);
+            e |= Slider::pct(tr("ls.darken"), LIGHT_SHAPING_STRENGTH_RANGE).show(ui, &mut l.darken);
+            e |= Slider::pct(tr("ls.size"), LIGHT_SHAPING_SIZE_RANGE).show(ui, &mut l.size);
+            e |= Slider::pct(tr("ls.follow_edges"), LIGHT_SHAPING_EDGES_RANGE)
+                .show(ui, &mut l.follow_edges);
+            e |= Slider::pct(tr("ls.protect"), LIGHT_SHAPING_PROTECT_RANGE)
+                .show(ui, &mut l.protect_highlights);
             e
         },
     );

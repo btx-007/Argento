@@ -475,6 +475,50 @@ impl DodgeBurn {
     }
 }
 
+// ---------------------------------------------------------------- Light Shaping
+
+/// Light Shaping section (shared filter `azo_core::filters::light_shaping`, also in Colorazo): dodging and
+/// burning of broad areas. Pipeline step 4c, after Dodge & Burn. Global values only.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LightShaping {
+    pub present: bool,
+    pub enabled: bool,
+    pub brighten: f32,
+    pub darken: f32,
+    pub size: f32,
+    pub follow_edges: f32,
+    pub protect_highlights: f32,
+}
+
+impl Default for LightShaping {
+    fn default() -> Self {
+        let v = LightShapingValues::default();
+        Self {
+            present: false,
+            enabled: true,
+            brighten: v.brighten,
+            darken: v.darken,
+            size: v.size,
+            follow_edges: v.follow_edges,
+            protect_highlights: v.protect_highlights,
+        }
+    }
+}
+
+impl LightShaping {
+    /// The shared filter's values.
+    pub fn values(&self) -> LightShapingValues {
+        LightShapingValues {
+            brighten: self.brighten,
+            darken: self.darken,
+            size: self.size,
+            follow_edges: self.follow_edges,
+            protect_highlights: self.protect_highlights,
+        }
+    }
+}
+
 /// What the compare view shows as "before".
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum ReferenceImage {
@@ -492,6 +536,7 @@ pub struct Settings {
     pub basic: BasicAdjustments,
     pub selective_tones: SelectiveTones,
     pub dodge_burn: DodgeBurn,
+    pub light_shaping: LightShaping,
     pub haze: Haze,
     pub toning: Toning,
     pub vignette: Vignette,
@@ -549,6 +594,12 @@ impl Settings {
     pub fn dodge_burn_active(&self) -> bool {
         let d = &self.dodge_burn;
         d.present && d.enabled && (d.burn > 0.0 || d.dodge > 0.0)
+    }
+
+    /// Light Shaping active (present, enabled and with some strength).
+    pub fn light_shaping_active(&self) -> bool {
+        let l = &self.light_shaping;
+        l.present && l.enabled && (l.brighten > 0.0 || l.darken > 0.0)
     }
 
     /// Haze removal active.
@@ -688,6 +739,13 @@ impl Settings {
         db.dodge = DODGE_BURN_STRENGTH_RANGE.clamp(db.dodge);
         db.size = DODGE_BURN_SIZE_RANGE.clamp(db.size);
         db.threshold = DODGE_BURN_THRESHOLD_RANGE.clamp(db.threshold);
+
+        let ls = &mut self.light_shaping;
+        ls.brighten = LIGHT_SHAPING_STRENGTH_RANGE.clamp(ls.brighten);
+        ls.darken = LIGHT_SHAPING_STRENGTH_RANGE.clamp(ls.darken);
+        ls.size = LIGHT_SHAPING_SIZE_RANGE.clamp(ls.size);
+        ls.follow_edges = LIGHT_SHAPING_EDGES_RANGE.clamp(ls.follow_edges);
+        ls.protect_highlights = LIGHT_SHAPING_PROTECT_RANGE.clamp(ls.protect_highlights);
 
         self.haze.intensity = HAZE_RANGE.clamp(self.haze.intensity);
 

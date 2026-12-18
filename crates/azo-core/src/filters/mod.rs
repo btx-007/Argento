@@ -10,6 +10,7 @@ pub mod dodge_burn;
 
 pub mod grain;
 pub mod haze;
+pub mod light_shaping;
 
 pub mod selective_tones;
 pub mod toning;

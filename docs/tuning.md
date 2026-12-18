@@ -345,3 +345,16 @@ The user described the idea; there is no formula in a plan, so every constant he
   shadows and bright highlights calm.
 - The first version blurred the change itself (σ/4) for soft edges, which made small dark spots smudgy; now only
   the selection is blurred and the detail inside stays sharp.
+
+## Light Shaping (shared with Colorazo, 2026-12-18)
+
+First choices, tuned by eye on a foggy forest and a woodpile photo (`azo-core/src/filters/light_shaping.rs`):
+
+- Light map σ = Area size % of `S` (default 5 %), wide surroundings 3σ. The difference is softly limited at 0.2
+  (`tanh`) so busy tree tops do not turn blotchy.
+- Strength 100 % = gain 3; default 60 %. The shift is computed on the light map and added to every pixel, so
+  texture keeps its contrast (a first version scaled each pixel and flattened texture by about 30 %).
+- Follow edges: guided filter with `L` as guide, r = σ/2, eps 0.01, mixed in by the slider (default 50 %).
+- Protect highlights: brightening fades out from `L` 0.7 to 1.0 (default 30 %).
+- Exact blurs and guided filter (no downsampling), so tiles match; ~0.2 s for 3 MP, ~0.3 s for 9 MP.
+- Tile margin cap raised from 25 % to 100 % of `S`, because the filter reaches 9 × its area size.
