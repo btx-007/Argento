@@ -14,7 +14,7 @@ use crate::prefs::{
 };
 use crate::render::{self, Before, Display, Done, Histogram, Job, Purpose, Source};
 use crate::tasks::{self, LoadedImage, Msg, Origin};
-use crate::view::{self, Layers, View, ZOOM_STEPS};
+use crate::view::{self, Layers, View, ZoomMode, ZOOM_STEPS};
 use crate::widgets::Edit;
 use crossbeam_channel::{Receiver, Sender};
 use egui::{Color32, ColorImage, Key, Modifiers, TextureHandle, TextureOptions};
@@ -28,6 +28,8 @@ use std::time::{Duration, Instant};
 const IDLE: Duration = Duration::from_millis(250);
 /// Largest region rendered at 1:1 for the detail view (pixels).
 const MAX_TILE_PIXELS: u64 = 16_000_000;
+/// The same limit in the full-screen preview, where the sharp render may take a moment longer.
+const MAX_TILE_PIXELS_FULLSCREEN: u64 = 64_000_000;
 
 /// 1:1 renders shown on top of the proxy.
 struct RegionTex {
@@ -76,6 +78,14 @@ struct Toast {
     until: Instant,
 }
 
+/// Compare mode and zoom (mode, value, centre) of the editor while the full-screen preview shows.
+struct EditorView {
+    compare: CompareMode,
+    mode: ZoomMode,
+    zoom: f32,
+    center: egui::Vec2,
+}
+
 pub struct SilverazoApp {
     prefs: Prefs,
     prefs_window: Option<PrefsWindow>,
@@ -105,6 +115,8 @@ pub struct SilverazoApp {
     later_prompt: Option<Box<LoadedImage>>,
     next_image_id: u64,
     view: View,
+    /// Full-screen preview: only the finished photo. Holds the view to go back to.
+    fullscreen: Option<EditorView>,
     panel: PanelState,
     left: LeftState,
     local: LocalUi,
@@ -186,6 +198,7 @@ impl SilverazoApp {
         let settings = start_settings();
         let mut app = Self {
             view: View::new(prefs.start_compare(), prefs.start_zoom()),
+            fullscreen: None,
             background: prefs.start_background(),
             reference: prefs.reference,
             prefs,
@@ -284,6 +297,7 @@ impl SilverazoApp {
 
     /// After Apply/Cancel in linked mode: back to the tray if it is on, else minimise.
     fn send_to_background(&mut self) {
+        self.set_fullscreen(false);
         if self.tray.is_some() {
             self.save_prefs();
             crate::tray::hide();
@@ -291,6 +305,36 @@ impl SilverazoApp {
             self.ctx
                 .send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
+    }
+
+    /// Starts or ends the full-screen preview: the finished photo alone on black, fitted to the screen.
+    /// Ending it restores the compare mode and the zoom.
+    fn set_fullscreen(&mut self, on: bool) {
+        if on == self.fullscreen.is_some() || (on && self.doc.is_none()) {
+            return;
+        }
+        if on {
+            self.fullscreen = Some(EditorView {
+                compare: self.view.compare,
+                mode: self.view.mode,
+                zoom: self.view.zoom,
+                center: self.view.center,
+            });
+            self.view.compare = CompareMode::Single;
+            self.view.set_fit();
+            self.view.placing_center = false;
+            self.snap_open = None;
+            self.toast(tr("fullscreen.hint"), false);
+        } else if let Some(v) = self.fullscreen.take() {
+            self.view.compare = v.compare;
+            self.view.mode = v.mode;
+            self.view.zoom = v.zoom;
+            self.view.center = v.center;
+        }
+        // The sharp render has another size now.
+        self.tile_requested = None;
+        self.ctx
+            .send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
     }
 
     fn toast(&mut self, text: impl Into<String>, error: bool) {
@@ -303,8 +347,11 @@ impl SilverazoApp {
 
     fn save_prefs(&mut self) {
         self.prefs.last.background = self.background;
-        self.prefs.last.compare = self.view.compare;
-        self.prefs.last.zoom = self.view.as_pref();
+        // The full-screen preview has its own view; the editor's is the one to remember.
+        if self.fullscreen.is_none() {
+            self.prefs.last.compare = self.view.compare;
+            self.prefs.last.zoom = self.view.as_pref();
+        }
         if let Err(e) = self.prefs.save() {
             self.toast(trf("toast.prefs_not_saved", &[&format!("{e:#}")]), true);
         }
@@ -1124,8 +1171,15 @@ impl SilverazoApp {
         // 1:1 detail when the proxy would be enlarged on screen.
         let proxy_scale = doc.img.proxy.w as f32 / doc.img.full.w as f32;
         let region = self.view.visible_region();
+        let (limit, max_side) = if self.fullscreen.is_some() {
+            // Shrunk to the pixels on screen: sharp, and small enough for the graphics card.
+            let side = region.w.max(region.h) as f32 * self.view.zoom.min(1.0);
+            (MAX_TILE_PIXELS_FULLSCREEN, Some(side.ceil() as u32))
+        } else {
+            (MAX_TILE_PIXELS, None)
+        };
         let detail = self.view.zoom > proxy_scale * 1.05
-            && (region.w as u64 * region.h as u64) <= MAX_TILE_PIXELS
+            && (region.w as u64 * region.h as u64) <= limit
             && region.w > 0
             && region.h > 0;
         if detail
@@ -1140,6 +1194,7 @@ impl SilverazoApp {
                 region,
                 purpose: Purpose::Tile,
                 before: self.before_kind(),
+                max_side,
             });
         }
         // Loupe: 1:1 around the pointer (or the pinned spot) once the pointer rests.
@@ -1171,6 +1226,7 @@ impl SilverazoApp {
                         region,
                         purpose: Purpose::Loupe,
                         before: self.before_kind(),
+                        max_side: None,
                     });
                 }
             }
@@ -1366,6 +1422,16 @@ impl SilverazoApp {
                 {
                     self.save_prefs();
                 }
+                if ui
+                    .add_enabled(
+                        has,
+                        egui::Button::new(format!("{}  (F)", tr("menu.fullscreen"))),
+                    )
+                    .clicked()
+                {
+                    ui.close();
+                    self.set_fullscreen(true);
+                }
                 ui.menu_button(tr("prefs.background"), |ui| {
                     for b in Background::CHOICES.into_iter().skip(1) {
                         if ui.radio_value(&mut self.background, b, b.label()).clicked() {
@@ -1447,6 +1513,13 @@ impl SilverazoApp {
             }
             if ui.button("1:1").on_hover_text("Ctrl+1").clicked() {
                 self.view.set_percent(100.0);
+            }
+            if ui
+                .add_enabled(has, egui::Button::new("⛶"))
+                .on_hover_text(format!("{}  (F)", tr("menu.fullscreen")))
+                .clicked()
+            {
+                self.set_fullscreen(true);
             }
             let mut pct = self.view.percent();
             egui::ComboBox::from_id_salt("zoom_menu")
@@ -1880,10 +1953,16 @@ impl SilverazoApp {
     }
 
     fn image_view(&mut self, ui: &mut egui::Ui) {
-        let overlay = self.overlay();
+        let full = self.fullscreen.is_some();
+        // The full-screen preview shows only the photo: no warnings, handles, info line or image strip.
+        let overlay = if full { None } else { self.overlay() };
         let typing = ui.ctx().egui_wants_keyboard_input();
         let quick = self.quick_button || (!typing && ui.input(|i| i.key_down(Key::P)));
-        let bg = self.background.color();
+        let bg = if full {
+            Color32::BLACK
+        } else {
+            self.background.color()
+        };
         let use_step = self.before_step_settings().is_some();
         let layers = self.doc.as_ref().map(|d| {
             let reference = match self.reference {
@@ -1903,6 +1982,9 @@ impl SilverazoApp {
             if !d.img.exif_summary.is_empty() {
                 info = format!("{info}   ·   {}", d.img.exif_summary);
             }
+            if full {
+                info.clear();
+            }
             Layers {
                 after: d.after_tex.as_ref(),
                 before,
@@ -1917,8 +1999,8 @@ impl SilverazoApp {
         let out = view::show(ui, &mut self.view, layers);
 
         // Local adjustments on the image (handles, on-image sliders, mask overlay).
-        let mut click = out.click;
-        if let (Some((clip, image)), Some(doc)) = (out.after, &self.doc) {
+        let mut click = out.click.filter(|_| !full);
+        if let (Some((clip, image)), Some(doc), false) = (out.after, &self.doc, full) {
             let geo = ImageGeo {
                 image,
                 clip,
@@ -1946,7 +2028,7 @@ impl SilverazoApp {
         }
 
         // Several open images: a floating thumbnail scroller at the bottom of the view.
-        if !self.others.is_empty() {
+        if !self.others.is_empty() && !full {
             if let Some(i) = self.image_strip(ui, rect) {
                 self.switch_to(i);
                 click = None;
@@ -2074,7 +2156,19 @@ impl SilverazoApp {
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
-        if self.doc.is_some() {
+        let typing = ctx.egui_wants_keyboard_input();
+        let full = self.fullscreen.is_some();
+        // F or F11 starts and ends the full-screen preview; Esc ends it.
+        if ctx.input_mut(|i| {
+            i.consume_key(Modifiers::NONE, Key::F11)
+                || (!typing && i.consume_key(Modifiers::NONE, Key::F))
+                || (full && i.consume_key(Modifiers::NONE, Key::Escape))
+        }) {
+            self.set_fullscreen(!full);
+            return;
+        }
+        // Local adjustments are invisible in full screen: their keys (Delete!) pause there.
+        if self.doc.is_some() && !full {
             let e = local_ui::keys(
                 ctx,
                 &mut self.settings,
@@ -2085,7 +2179,6 @@ impl SilverazoApp {
                 self.edited(e, tr("history.local"));
             }
         }
-        let typing = ctx.egui_wants_keyboard_input();
         let cmd = Modifiers::COMMAND;
         let cs = Modifiers::COMMAND | Modifiers::SHIFT;
         let (open, save_as, save, export, redo, redo_y, undo, fit, one, plus, minus) = ctx
@@ -2149,6 +2242,8 @@ impl SilverazoApp {
             if snap {
                 self.take_snapshot();
             }
+            // The panels are hidden in full screen.
+            let (l, r, tab) = (l && !full, r && !full, tab && !full);
             if l {
                 self.prefs.show_left = !self.prefs.show_left;
             }
@@ -2406,6 +2501,7 @@ impl eframe::App for SilverazoApp {
             self.send_to_background();
         }
         if ctx.input(|i| i.viewport().close_requested()) {
+            self.set_fullscreen(false);
             if self.tray.is_some() && !self.quitting {
                 // "Keep running in the notification area": closing only hides the window.
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -2420,6 +2516,17 @@ impl eframe::App for SilverazoApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.windows(&ctx);
+        if self.fullscreen.is_some() {
+            if self.doc.is_none() {
+                self.set_fullscreen(false);
+            }
+            egui::CentralPanel::no_frame().show(ui, |ui| self.image_view(ui));
+            // No list is on screen to hover: end a hover preview that was still running.
+            self.frame_hover = None;
+            self.set_hover(None);
+            self.sync_before_step();
+            return;
+        }
         egui::Panel::top("menu").show(ui, |ui| self.menu(ui));
         egui::Panel::top("toolbar").show(ui, |ui| self.toolbar(ui));
         egui::Panel::bottom("bottom")

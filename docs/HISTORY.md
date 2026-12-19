@@ -100,3 +100,6 @@ Details and test tables: `docs/photocraft-api-findings.md`.
   now reach 100 % of `S` (was 25 %). Sample: `samples/light_shaping/bw_light_shaping.jpg`.
 - **Strength** slider for Dodge & Burn and Light Shaping (2026-12-19, user's idea): fades the whole filter, default
   100 % so older photos and presets look the same. Not released yet.
+- **Full-screen preview** (2026-12-19, user's idea): `F` / `F11`, View menu or ⛶ in the toolbar; `Esc` or `F` ends it.
+  The photo is rendered from the full-size image (up to 64 MP) and shrunk to the screen, so it is sharper than the
+  1600 px preview. Silverazo only so far. Not released yet.

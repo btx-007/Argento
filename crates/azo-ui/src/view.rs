@@ -257,6 +257,7 @@ pub struct Layers<'a> {
     /// Quick compare held: show only the reference.
     pub quick_before: bool,
     pub bg: Color32,
+    /// Info line (file name, EXIF); the zoom is added. Empty = no info line (full-screen preview).
     pub info: String,
 }
 
@@ -576,12 +577,14 @@ pub fn show(ui: &mut Ui, v: &mut View, layers: Option<Layers>) -> ViewOut {
     }
 
     // Info line: file name + EXIF, zoom.
-    label(
-        &p,
-        rect.left_bottom() + vec2(10.0, -10.0),
-        Align2::LEFT_BOTTOM,
-        &format!("{}   ·   {:.0} %", l.info, v.percent()),
-    );
+    if !l.info.is_empty() {
+        label(
+            &p,
+            rect.left_bottom() + vec2(10.0, -10.0),
+            Align2::LEFT_BOTTOM,
+            &format!("{}   ·   {:.0} %", l.info, v.percent()),
+        );
+    }
     if v.placing_center {
         label(
             &p,

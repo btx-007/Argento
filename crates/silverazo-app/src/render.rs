@@ -157,6 +157,9 @@ pub enum Job {
         region: Region,
         purpose: Purpose,
         before: Before,
+        /// Shrink the finished render to this long edge (the full-screen preview shows more pixels than
+        /// the screen has). `None` = keep 1:1.
+        max_side: Option<u32>,
     },
 }
 
@@ -300,6 +303,7 @@ impl Worker {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn region(
         &mut self,
         generation: u64,
@@ -308,7 +312,14 @@ impl Worker {
         region: Region,
         purpose: Purpose,
         before: Before,
+        max_side: Option<u32>,
     ) -> Done {
+        let show = |o: Output| match max_side {
+            Some(m) if region.w.max(region.h) > m => {
+                Display::from_rgb(&o.into_rgb().downscale_to(m))
+            }
+            _ => Display::from_output(&o),
+        };
         // Measurements must come from the full proxy with the same settings.
         let ctx = match &self.measured {
             Some((g, c)) if *g == generation => c.clone(),
@@ -318,22 +329,20 @@ impl Worker {
         let region = region.clip(src.full.w, src.full.h);
         let crop = pipeline::crop_rgb(&src.full, region);
         let before = match before {
-            Before::Original => Display::from_rgb(&crop),
-            Before::NeutralBw => Display::from_output(
-                &pipeline::render_output(&crop, &Settings::neutral(), &RenderCtx::default()).0,
-            ),
+            Before::Original => show(Output::Rgb(crop)),
+            Before::NeutralBw => {
+                show(pipeline::render_output(&crop, &Settings::neutral(), &RenderCtx::default()).0)
+            }
             Before::Step(step) => {
                 let (_, step_ctx) = self.toned(src, &src.proxy, &step);
-                Display::from_output(&pipeline::render_region(
-                    &src.full, &step, &step_ctx, region,
-                ))
+                show(pipeline::render_region(&src.full, &step, &step_ctx, region))
             }
         };
         Done::Region {
             generation,
             purpose,
             region,
-            after: Display::from_output(&after),
+            after: show(after),
             before,
         }
     }
@@ -469,11 +478,14 @@ pub fn spawn(on_done: impl Fn() + Send + 'static) -> (Sender<Job>, Receiver<Done
                         region,
                         purpose,
                         before,
+                        max_side,
                     }) => {
                         if generation < w.latest_generation {
                             continue;
                         }
-                        w.region(generation, &src, &settings, region, purpose, before)
+                        w.region(
+                            generation, &src, &settings, region, purpose, before, max_side,
+                        )
                     }
                     None => continue,
                 };
