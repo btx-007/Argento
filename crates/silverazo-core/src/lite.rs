@@ -5,7 +5,8 @@
 //! the document stores, and the tile's place on the canvas (`_image` in the parameters). Every tile
 //! runs in a fresh plug-in instance, so nothing can be measured on the whole image first. Hence:
 //!
-//! * **No haze removal and no dynamic brightness** (whole-image measurement, large reach, slow).
+//! * **No haze removal, no dynamic brightness and no Light Shaping** (whole-image measurement or a reach
+//!   of hundreds of pixels, far more than a tile's border).
 //! * **Fixed contrast pivot 0.5** instead of the measured mean.
 //! * **Blur sizes are capped** ([`blur_cap`]) so every blur, added up, reaches less than the tile
 //!   border. Each blur keeps its normal size unless the total would not fit; then the largest ones
@@ -25,8 +26,8 @@ use crate::presets::builtin::{self, BUILTIN};
 use crate::presets::tonings::{toning_by_name, TONINGS};
 use crate::presets::{grain_profile_by_name, FILM_GRAIN_PROFILES};
 use crate::settings::{
-    ColorFilter, ColorFilterPreset, Range, Settings, Vignette, FILM_GRAIN_INTENSITY_RANGE,
-    TONE_RANGE, VIGNETTE_AMOUNT_RANGE,
+    ColorFilter, ColorFilterPreset, DodgeBurn, Range, Settings, Vignette,
+    FILM_GRAIN_INTENSITY_RANGE, TONE_RANGE, VIGNETTE_AMOUNT_RANGE,
 };
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -50,6 +51,8 @@ pub const STRENGTH_RANGE: Range = Range::new(0.0, 100.0, 100.0);
 pub const ADJUST_RANGE: Range = TONE_RANGE;
 /// Added to the look's vignette amount, %.
 pub const VIGNETTE_RANGE: Range = VIGNETTE_AMOUNT_RANGE;
+/// Dodge & Burn: burn and dodge strength, % (0 = off; size and threshold keep their defaults).
+pub const DODGE_BURN_RANGE: Range = Range::new(0.0, 100.0, 0.0);
 
 /// The plug-in's parameters, as PhotoCraft sends them (missing ones take their defaults).
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -68,6 +71,8 @@ pub struct LiteParams {
     /// [`FROM_LOOK`], [`TONING_NONE`] or a toning name.
     pub toning: String,
     pub vignette: f32,
+    /// Dodge & Burn strength (0 = off).
+    pub dodge_burn: f32,
 }
 
 impl Default for LiteParams {
@@ -82,6 +87,7 @@ impl Default for LiteParams {
             grain: FROM_LOOK.to_string(),
             toning: FROM_LOOK.to_string(),
             vignette: VIGNETTE_RANGE.default,
+            dodge_burn: DODGE_BURN_RANGE.default,
         }
     }
 }
@@ -193,6 +199,16 @@ impl LiteParams {
             s.vignette.amount = VIGNETTE_RANGE.clamp(s.vignette.amount + v);
         }
 
+        let db = DODGE_BURN_RANGE.clamp(self.dodge_burn);
+        if db > 0.0 {
+            s.dodge_burn = DodgeBurn {
+                present: true,
+                burn: db,
+                dodge: db,
+                ..DodgeBurn::default()
+            };
+        }
+
         restrict(&mut s);
         s.clamp();
         Ok(s)
@@ -204,17 +220,24 @@ impl LiteParams {
     }
 }
 
-/// The lite restrictions: no haze removal, no dynamic brightness.
+/// The lite restrictions: no haze removal, no dynamic brightness, no Light Shaping.
 pub fn restrict(s: &mut Settings) {
     s.haze.present = false;
+    s.light_shaping.present = false;
     s.basic.dynamic_brightness = 0.0;
 }
 
 /// Gaussian blurs of the lite pipeline as (% of the short side `S`, applied one after another):
-/// amplify (3 %), soft contrast (4 %), structure (0.6 %). The fixed 1.2 px fine-structure blur is
-/// counted separately.
+/// amplify (3 %), soft contrast (4 %), structure (0.6 %), Dodge & Burn (its size, then a quarter of it).
+/// The fixed 1.2 px fine-structure blur is counted separately.
 fn blur_percents(s: &Settings) -> Vec<f32> {
     let mut v = Vec::new();
+    if s.dodge_burn_active() {
+        // The second blur is σ/4 of the (capped) first; counting it as a blur of its own size, capped
+        // separately, over-estimates when capped, which is the safe side.
+        v.push(s.dodge_burn.size);
+        v.push(s.dodge_burn.size / 4.0);
+    }
     if !s.basic_active() || s.basic.hide_global {
         return v;
     }
@@ -261,7 +284,8 @@ pub fn blur_cap(s: &Settings, short: f32, overlap: u32) -> Option<f32> {
         return None;
     }
     // The reach grows with the cap: bisect between 0 and the largest σ in use.
-    let (mut lo, mut hi) = (0.0f32, 4.0 * short / 100.0);
+    let widest = blur_percents(s).into_iter().fold(4.0f32, f32::max);
+    let (mut lo, mut hi) = (0.0f32, widest * short / 100.0);
     for _ in 0..40 {
         let mid = 0.5 * (lo + hi);
         if blur_reach(s, short, Some(mid)) <= budget {
@@ -531,6 +555,34 @@ mod tests {
     }
 
     #[test]
+    fn dodge_burn_slider_and_no_light_shaping() {
+        let mut p = params("021");
+        assert!(!p.settings().unwrap().dodge_burn_active());
+        p.dodge_burn = 60.0;
+        let s = p.settings().unwrap();
+        assert!(s.dodge_burn_active());
+        assert_eq!((s.dodge_burn.burn, s.dodge_burn.dodge), (60.0, 60.0));
+        // It counts in the blur cap: on a 24 MP canvas the cap shrinks.
+        let plain = blur_cap(&params("021").settings().unwrap(), 4000.0, OVERLAP);
+        let with = blur_cap(&s, 4000.0, OVERLAP).expect("capped");
+        assert!(plain.is_none_or(|c| with <= c));
+        // Light Shaping never runs in the plug-in.
+        let mut ls = params("000").settings().unwrap();
+        ls.light_shaping.present = true;
+        restrict(&mut ls);
+        assert!(!ls.light_shaping_active());
+        // The plug-in output changes.
+        let (w, h) = (80usize, 60usize);
+        let img = picture(w, h);
+        let mut a = img.clone();
+        let mut b = img.clone();
+        let tile = Tile::whole(w as u32, h as u32);
+        render_tile(&mut a, 4, true, &tile, &params("021")).unwrap();
+        render_tile(&mut b, 4, true, &tile, &p).unwrap();
+        assert_ne!(a, b);
+    }
+
+    #[test]
     fn blur_cap_keeps_every_blur_inside_the_border() {
         // 027: soft contrast + amplify + structure + fine structure.
         let s = params("027 Glowing Skin").settings().unwrap();
@@ -560,8 +612,19 @@ mod tests {
         // the cap is active, as on a large photo with PhotoCraft's 256 px border.
         let (w, h, ov) = (300usize, 220usize, 24u32);
         let img = picture(w, h);
-        for look in ["002 High Contrast Harsh", "027", "018", "013"] {
-            let p = params(look);
+        let cases = [
+            ("002 High Contrast Harsh", 0.0),
+            ("027", 0.0),
+            ("018", 0.0),
+            ("013", 0.0),
+            ("000", 80.0),
+            ("027", 60.0),
+        ];
+        for (look, db) in cases {
+            let p = LiteParams {
+                dodge_burn: db,
+                ..params(look)
+            };
             let s = p.settings().unwrap();
             if look == "027" {
                 assert!(blur_cap(&s, h as f32, ov).is_some(), "cap active");

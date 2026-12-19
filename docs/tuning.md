@@ -358,3 +358,13 @@ First choices, tuned by eye on a foggy forest and a woodpile photo (`azo-core/sr
 - Protect highlights: brightening fades out from `L` 0.7 to 1.0 (default 30 %).
 - Exact blurs and guided filter (no downsampling), so tiles match; ~0.2 s for 3 MP, ~0.3 s for 9 MP.
 - Tile margin cap raised from 25 % to 100 % of `S`, because the filter reaches 9 × its area size.
+
+## Plug-in: Dodge & Burn slider, no Light Shaping (2026-12-18)
+
+- The PhotoCraft plug-in has a **Dodge & Burn** slider (0–100, default 0 = off). It sets burn = dodge = the slider;
+  size and threshold stay at their defaults. Its two blurs (σ, then σ/4) count in the tile-border blur cap, so on
+  very large photos the spots it looks at are a little smaller than in the editor, as for the other wide blurs.
+- Cost in the wasm plug-in (512 × 256 test picture): neutral 521 → 1,718 instructions per pixel (B&W works on one channel), well inside the speed guard. A test (`dodge_burn_slider_cost`) keeps the extra cost under 3,000.
+- **Light Shaping is left out of the plug-in.** Its reach is 9 × its size (45 % of the short side at the default),
+  far beyond PhotoCraft's tile border (at most 256 px, 64 px used); capped to fit, it would be a different,
+  much smaller effect.

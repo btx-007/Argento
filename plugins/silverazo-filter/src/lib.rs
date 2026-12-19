@@ -92,6 +92,7 @@ pub fn manifest() -> String {
         ("grain", choice(&lite::grain_choices(), lite::FROM_LOOK)),
         ("toning", choice(&lite::toning_choices(), lite::FROM_LOOK)),
         ("vignette", number(lite::VIGNETTE_RANGE)),
+        ("dodge_burn", number(lite::DODGE_BURN_RANGE)),
     ];
     let params: Vec<String> = params
         .iter()

@@ -388,3 +388,28 @@ fn gray_and_unsupported_modes() {
     let lab = p.filter(&gray, 3, 2, 2, 8 | 5 << 16, &params);
     assert_eq!(lab.code, silverazo_filter::ERR_MODE);
 }
+
+/// The Dodge & Burn slider adds two blurs and one exponential per pixel: it must stay well inside the
+/// speed guard on top of a look.
+#[test]
+fn dodge_burn_slider_cost() {
+    let (w, h) = (512usize, 256usize);
+    let img = picture(w, h);
+    let tile = Tile::whole(w as u32, h as u32);
+    let p = plugin();
+    let cost = |params: &str| {
+        let r = p.filter(&img, w, h, 4, RGBA8, params);
+        assert_eq!(r.code, 0, "{params}");
+        r.fuel as f64 / (w * h) as f64
+    };
+    let base = params_json("000 Neutral", &tile);
+    let with = base.replacen(
+        "\"vignette\":0.0}",
+        "\"vignette\":0.0,\"dodge_burn\":70.0}",
+        1,
+    );
+    assert_ne!(base, with);
+    let (a, b) = (cost(&base), cost(&with));
+    println!("neutral {a:.0}, with dodge & burn {b:.0} instructions per pixel");
+    assert!(b - a < 3_000.0, "dodge & burn costs {:.0} per pixel", b - a);
+}

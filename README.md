@@ -120,8 +120,8 @@ it is written down in [`docs/photocraft-api-findings.md`](docs/photocraft-api-fi
 
 `plugins/silverazo-filter` is a small WebAssembly filter, **Silverazo B&W**, that runs inside PhotoCraft with no
 Silverazo window: pick one of the 64 looks, then adjust strength, colour filter, brightness, contrast, structure,
-grain, toning and vignette. It is a lighter version of the editor: no haze removal, dynamic brightness or local
-adjustments, and on very large images the widest blurs are reduced so that PhotoCraft's tiles fit together
+grain, toning, vignette and Dodge & Burn. It is a lighter version of the editor: no haze removal, dynamic
+brightness, Light Shaping or local adjustments, and on very large images the widest blurs are reduced so that PhotoCraft's tiles fit together
 seamlessly.
 
 ```
