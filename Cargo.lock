@@ -231,7 +231,7 @@ dependencies = [
 
 [[package]]
 name = "azo-ai"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "candle-core",
@@ -245,7 +245,7 @@ dependencies = [
 
 [[package]]
 name = "azo-core"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "libm",
  "rayon",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "azo-io"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "azo-core",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "azo-link"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "azo-core",
@@ -280,7 +280,7 @@ dependencies = [
 
 [[package]]
 name = "azo-ui"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "azo-core",
  "egui",
@@ -3868,7 +3868,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "silverazo-app"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3896,7 +3896,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-cli"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "azo-io",
@@ -3908,7 +3908,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-core"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "azo-core",
  "libm",
@@ -3918,7 +3918,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-filter"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3928,7 +3928,7 @@ dependencies = [
 
 [[package]]
 name = "silverazo-launch"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "anyhow",
  "azo-link",

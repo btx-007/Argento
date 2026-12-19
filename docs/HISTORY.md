@@ -34,6 +34,7 @@ Recommendation: shared, so a fix is made once.
 | 2026-12-15 | 0.2.2 | A section's on/off switch now also turns off what control points do with its sliders (before, it acted like the eye); clearer eye tooltip. Releases no longer wait for the macOS build (GitHub had no macOS machine for 0.2.1, which was published by hand without a macOS package). |
 | 2026-12-18 | 0.3.0 | **Shared with Colorazo** (the colour sister app): engine, files, PhotoCraft link, AI masks and UI widgets moved into shared `azo-*` crates (pictures unchanged, checked by a golden test). One shared PhotoCraft link folder `%APPDATA%\azo-link` (Silverazo's link settings move there on first start), so Silverazo and Colorazo work with the same linked PhotoCraft; either launcher starts PhotoCraft with every installed app in the tray (`--tray`). AI models are kept once for both apps. Fixed 16-bit PNG export (wrong colours). |
 | 2026-12-18 | 0.3.1 | Two new filters, shared with Colorazo: **Dodge & Burn** (small spots darker or brighter than their surroundings get stronger) and **Light Shaping** (broad areas of light and shade, like many soft radial filters on a landscape). Both tried by the user in the installed app. |
+| 2026-12-19 | 0.3.2 | **Strength** slider for Dodge & Burn and Light Shaping, **full-screen preview** (F / F11), shorter slider labels, and a Dodge & Burn slider in the PhotoCraft plug-in. |
 
 ## Decisions (and why)
 
@@ -99,7 +100,7 @@ Details and test tables: `docs/photocraft-api-findings.md`.
   Burn (Brighten, Darken, Area size, Follow edges, Protect highlights). Tile margins may
   now reach 100 % of `S` (was 25 %). Sample: `samples/light_shaping/bw_light_shaping.jpg`.
 - **Strength** slider for Dodge & Burn and Light Shaping (2026-12-19, user's idea): fades the whole filter, default
-  100 % so older photos and presets look the same. Not released yet.
+  100 % so older photos and presets look the same. Released in 0.3.2.
 - **Full-screen preview** (2026-12-19, user's idea): `F` / `F11`, View menu or ⛶ in the toolbar; `Esc` or `F` ends it.
   The photo is rendered from the full-size image (up to 64 MP) and shrunk to the screen, so it is sharper than the
-  1600 px preview. Silverazo only so far. Not released yet.
+  1600 px preview. Silverazo only so far. Released in 0.3.2.
