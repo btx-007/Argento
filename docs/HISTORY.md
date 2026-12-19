@@ -92,9 +92,11 @@ Details and test tables: `docs/photocraft-api-findings.md`.
   changes this repository, so check for its commits before editing the same files.
 - Dodge & Burn filter (user's idea, 2026-12-17): **built 2026-12-18**, released in 0.3.1. The maths is in
   `azo-core/src/filters/dodge_burn.rs` (shared with Colorazo); Silverazo has it as the section **Dodge & Burn**
-  (pipeline step 4b, after Selective Tones): Burn, Dodge, Size, Threshold. Not yet: local-adjustment sliders
-  for it, and the PhotoCraft plug-in. Sample: `samples/dodge_burn/compare.jpg`.
+  (pipeline step 4b, after Selective Tones): Burn, Dodge, Size, Threshold. The PhotoCraft
+  plug-in has it as one slider (2026-12-18). Not yet: local-adjustment sliders. Sample: `samples/dodge_burn/compare.jpg`.
 - **Light Shaping** (2026-12-18, from the user's original idea: landscapes dodged and burned as with many radial
   filters), released in 0.3.1: shared `azo-core/src/filters/light_shaping.rs`, Silverazo section after Dodge &
   Burn (Brighten light areas, Darken shadow areas, Area size, Follow edges, Protect highlights). Tile margins may
   now reach 100 % of `S` (was 25 %). Sample: `samples/light_shaping/bw_light_shaping.jpg`.
+- **Strength** slider for Dodge & Burn and Light Shaping (2026-12-19, user's idea): fades the whole filter, default
+  100 % so older photos and presets look the same. Not released yet.

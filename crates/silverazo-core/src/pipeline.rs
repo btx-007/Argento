@@ -284,27 +284,47 @@ pub fn tone(l: &mut GrayF32, src: &ImageF32, s: &Settings, ctx: &mut RenderCtx) 
     if s.dodge_burn_active() {
         let db = &s.dodge_burn;
         let sigma = ctx.radii().px(db.size, l);
-        dodge_burn::apply(
-            l,
-            &db.values(),
-            &Field::constant(db.burn / 100.0),
-            &Field::constant(db.dodge / 100.0),
-            sigma,
-        );
+        with_strength(l, db.strength / 100.0, |l| {
+            dodge_burn::apply(
+                l,
+                &db.values(),
+                &Field::constant(db.burn / 100.0),
+                &Field::constant(db.dodge / 100.0),
+                sigma,
+            );
+        });
     }
     // 4c. Light Shaping.
     if s.light_shaping_active() {
         let ls = &s.light_shaping;
         let sigma = ctx.radii().px(ls.size, l);
-        light_shaping::apply(
-            l,
-            &ls.values(),
-            &Field::constant(ls.brighten / 100.0),
-            &Field::constant(ls.darken / 100.0),
-            sigma,
-        );
+        with_strength(l, ls.strength / 100.0, |l| {
+            light_shaping::apply(
+                l,
+                &ls.values(),
+                &Field::constant(ls.brighten / 100.0),
+                &Field::constant(ls.darken / 100.0),
+                sigma,
+            );
+        });
     }
     film::apply_tone(l, &s.film);
+}
+
+/// Runs `filter` on `l` at an overall strength `k` (0..1): `L' = L + k · (filter(L) − L)`. At 1 the result
+/// is exactly the filter's, and no copy is made.
+fn with_strength(l: &mut GrayF32, k: f32, filter: impl FnOnce(&mut GrayF32)) {
+    if k >= 1.0 {
+        return filter(l);
+    }
+    if k <= 0.0 {
+        return;
+    }
+    let before = l.clone();
+    filter(l);
+    for (v, b) in l.data.iter_mut().zip(&before.data) {
+        *v = b + k * (*v - b);
+    }
 }
 
 /// Full pipeline to gray `L` (steps 1–5). Returns `L` and the context with every measured value
@@ -732,6 +752,56 @@ mod tests {
             .map(|(a, b)| (linear_to_srgb(*a) - linear_to_srgb(*b)).abs())
             .fold(0.0f32, f32::max);
         assert!(max < 1.0 / 255.0, "max difference {max}");
+    }
+
+    /// Overall strength of Dodge & Burn and Light Shaping: 100 is the plain filter, 0 nothing, 50 lies
+    /// halfway in tone; settings saved without the slider load at 100.
+    #[test]
+    fn overall_strength_fades_the_filter() {
+        let src = photo(96, 72);
+        type Set = fn(&mut Settings, f32);
+        let cases: [Set; 2] = [
+            |s, k| {
+                s.dodge_burn.present = true;
+                s.dodge_burn.size = 4.0;
+                s.dodge_burn.threshold = 5.0;
+                s.dodge_burn.strength = k;
+            },
+            |s, k| {
+                s.light_shaping.present = true;
+                s.light_shaping.strength = k;
+            },
+        ];
+        for set in cases {
+            let tones = |k: f32| {
+                let mut s = Settings::neutral();
+                set(&mut s, k);
+                let mut l = GrayF32::new(96, 72);
+                for (v, p) in l.data.iter_mut().zip(&src.data) {
+                    *v = linear_to_srgb(p[1]);
+                }
+                tone(&mut l, &src, &s, &mut RenderCtx::default());
+                l
+            };
+            let (none, half, full) = (tones(0.0), tones(50.0), tones(100.0));
+            assert_ne!(none.data, full.data);
+            for i in 0..none.data.len() {
+                let want = 0.5 * (none.data[i] + full.data[i]);
+                assert!((half.data[i] - want).abs() < 1e-5);
+            }
+        }
+        // Strength 0 switches the filter off.
+        let mut s = Settings::neutral();
+        cases[0](&mut s, 0.0);
+        cases[1](&mut s, 0.0);
+        assert!(!s.dodge_burn_active() && !s.light_shaping_active());
+        // Files from 0.3.1 have no strength: they load at 100.
+        let old: Settings = serde_json::from_str(
+            r#"{"dodge_burn":{"present":true,"burn":30.0},"light_shaping":{"present":true}}"#,
+        )
+        .unwrap();
+        assert_eq!(old.dodge_burn.strength, 100.0);
+        assert_eq!(old.light_shaping.strength, 100.0);
     }
 
     #[test]

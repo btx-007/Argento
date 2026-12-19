@@ -359,11 +359,18 @@ First choices, tuned by eye on a foggy forest and a woodpile photo (`azo-core/sr
 - Exact blurs and guided filter (no downsampling), so tiles match; ~0.2 s for 3 MP, ~0.3 s for 9 MP.
 - Tile margin cap raised from 25 % to 100 % of `S`, because the filter reaches 9 × its area size.
 
+## Overall Strength of Dodge & Burn and Light Shaping (2026-12-19)
+
+- Each section has a **Strength** slider (0–100 %, default 100) that fades linearly in tone `L` between the image
+  without and with the filter. Colorazo needs none: its stack has Opacity for every filter. The shared filters and
+  the PhotoCraft plug-in are unchanged.
+
 ## Plug-in: Dodge & Burn slider, no Light Shaping (2026-12-18)
 
 - The PhotoCraft plug-in has a **Dodge & Burn** slider (0–100, default 0 = off). It sets burn = dodge = the slider;
   size and threshold stay at their defaults. Its two blurs (σ, then σ/4) count in the tile-border blur cap, so on
-  very large photos the spots it looks at are a little smaller than in the editor, as for the other wide blurs.
+  large photos it only finds much finer spots than the editor and looks weaker. On a 16 MP photo at 70: spots
+  under a third of the size, mean change 6.6 levels instead of 9.9. The user chose to leave it so (2026-12-19).
 - Cost in the wasm plug-in (512 × 256 test picture): neutral 521 → 1,718 instructions per pixel (B&W works on one channel), well inside the speed guard. A test (`dodge_burn_slider_cost`) keeps the extra cost under 3,000.
 - **Light Shaping is left out of the plug-in.** Its reach is 9 × its size (45 % of the short side at the default),
   far beyond PhotoCraft's tile border (at most 256 px, 64 px used); capped to fit, it would be a different,

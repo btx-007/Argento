@@ -696,6 +696,7 @@ pub fn filters(ui: &mut Ui, s: &mut Settings, input: &PanelIn, out: &mut PanelOu
         out,
         |ui, d, _| {
             let mut e = Edit::default();
+            e |= Slider::pct(tr("db.strength"), OVERALL_STRENGTH_RANGE).show(ui, &mut d.strength);
             e |= Slider::pct(tr("db.burn"), DODGE_BURN_STRENGTH_RANGE).show(ui, &mut d.burn);
             e |= Slider::pct(tr("db.dodge"), DODGE_BURN_STRENGTH_RANGE).show(ui, &mut d.dodge);
             e |= Slider::pct(tr("db.size"), DODGE_BURN_SIZE_RANGE).show(ui, &mut d.size);
@@ -715,6 +716,7 @@ pub fn filters(ui: &mut Ui, s: &mut Settings, input: &PanelIn, out: &mut PanelOu
         out,
         |ui, l, _| {
             let mut e = Edit::default();
+            e |= Slider::pct(tr("ls.strength"), OVERALL_STRENGTH_RANGE).show(ui, &mut l.strength);
             e |= Slider::pct(tr("ls.brighten"), LIGHT_SHAPING_STRENGTH_RANGE)
                 .show(ui, &mut l.brighten);
             e |= Slider::pct(tr("ls.darken"), LIGHT_SHAPING_STRENGTH_RANGE).show(ui, &mut l.darken);

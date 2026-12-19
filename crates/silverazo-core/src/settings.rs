@@ -22,6 +22,9 @@ pub const SENSITIVITY_RANGE: Range = Range::new(-100.0, 100.0, 0.0);
 pub const COLOR_FILTER_HUE_RANGE: Range = Range::new(0.0, 360.0, 0.0);
 /// Colour filter strength, % (a named preset sets 100).
 pub const COLOR_FILTER_STRENGTH_RANGE: Range = Range::new(0.0, 200.0, 0.0);
+/// Overall strength of Dodge & Burn and of Light Shaping, %: fades between the tones without the filter (0)
+/// and its full result (100). The default keeps photos and presets saved before the slider unchanged.
+pub const OVERALL_STRENGTH_RANGE: Range = Range::new(0.0, 100.0, 100.0);
 
 // ---------------------------------------------------------------- Film Types
 
@@ -443,6 +446,8 @@ pub type LocalAdjustments = azo_core::settings::LocalAdjustments<LocalValues>;
 pub struct DodgeBurn {
     pub present: bool,
     pub enabled: bool,
+    /// Overall strength ([`OVERALL_STRENGTH_RANGE`]).
+    pub strength: f32,
     pub burn: f32,
     pub dodge: f32,
     pub size: f32,
@@ -455,6 +460,7 @@ impl Default for DodgeBurn {
         Self {
             present: false,
             enabled: true,
+            strength: OVERALL_STRENGTH_RANGE.default,
             burn: v.burn,
             dodge: v.dodge,
             size: v.size,
@@ -484,6 +490,8 @@ impl DodgeBurn {
 pub struct LightShaping {
     pub present: bool,
     pub enabled: bool,
+    /// Overall strength ([`OVERALL_STRENGTH_RANGE`]).
+    pub strength: f32,
     pub brighten: f32,
     pub darken: f32,
     pub size: f32,
@@ -497,6 +505,7 @@ impl Default for LightShaping {
         Self {
             present: false,
             enabled: true,
+            strength: OVERALL_STRENGTH_RANGE.default,
             brighten: v.brighten,
             darken: v.darken,
             size: v.size,
@@ -593,13 +602,13 @@ impl Settings {
     /// Dodge & Burn active (present, enabled and with some strength).
     pub fn dodge_burn_active(&self) -> bool {
         let d = &self.dodge_burn;
-        d.present && d.enabled && (d.burn > 0.0 || d.dodge > 0.0)
+        d.present && d.enabled && d.strength > 0.0 && (d.burn > 0.0 || d.dodge > 0.0)
     }
 
     /// Light Shaping active (present, enabled and with some strength).
     pub fn light_shaping_active(&self) -> bool {
         let l = &self.light_shaping;
-        l.present && l.enabled && (l.brighten > 0.0 || l.darken > 0.0)
+        l.present && l.enabled && l.strength > 0.0 && (l.brighten > 0.0 || l.darken > 0.0)
     }
 
     /// Haze removal active.
@@ -735,12 +744,14 @@ impl Settings {
         }
 
         let db = &mut self.dodge_burn;
+        db.strength = OVERALL_STRENGTH_RANGE.clamp(db.strength);
         db.burn = DODGE_BURN_STRENGTH_RANGE.clamp(db.burn);
         db.dodge = DODGE_BURN_STRENGTH_RANGE.clamp(db.dodge);
         db.size = DODGE_BURN_SIZE_RANGE.clamp(db.size);
         db.threshold = DODGE_BURN_THRESHOLD_RANGE.clamp(db.threshold);
 
         let ls = &mut self.light_shaping;
+        ls.strength = OVERALL_STRENGTH_RANGE.clamp(ls.strength);
         ls.brighten = LIGHT_SHAPING_STRENGTH_RANGE.clamp(ls.brighten);
         ls.darken = LIGHT_SHAPING_STRENGTH_RANGE.clamp(ls.darken);
         ls.size = LIGHT_SHAPING_SIZE_RANGE.clamp(ls.size);
