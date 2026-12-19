@@ -11,7 +11,7 @@ current image, then **Apply** to get the result back as a new layer.
 Up to version 0.1.6 the project was called **Argento**; Silverazo 0.2.0 replaces an installed Argento and moves its
 settings, presets and AI models on the first start.
 
-> **Status:** phases 0–10 of [`BUILD_PLAN.md`](BUILD_PLAN.md) are done: engine, editor, PhotoCraft link,
+> **Status:** phases 0–10 of the build plan are done: engine, editor, PhotoCraft link,
 > PhotoCraft filter plug-in and installers. Tested on Windows 11 with PhotoCraft 0.24.6; the macOS and Linux
 > packages are built automatically but have not been tried yet. Phase 11 (in progress): AI masks (Object / Area
 > Selection, Depth Mask) are in; a GPU pipeline may follow.

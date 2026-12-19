@@ -1,7 +1,7 @@
 # Project history
 
 What has been built so far, the decisions behind it, and what we learned on the way. For the full
-specification see `BUILD_PLAN.md`; for the details of each topic follow the links.
+specification see `BUILD_PLAN.md` (kept locally, not in the repository since 2026-12-19); for the details of each topic follow the links.
 
 Written 2026-12-13, at version 0.1.6, just before the rename from **Argento** to **Silverazo** (done 2026-12-14, version 0.2.0).
 

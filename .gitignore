@@ -3,3 +3,7 @@
 /_img_
 *.pdf
 /samples/photo/original/
+# Planning and agent notes stay on the developer's PC ("BUILD_PLAN §…" in comments refers to them).
+/BUILD_PLAN.md
+/AGENTS.md
+/CLAUDE.md
